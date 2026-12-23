@@ -9,7 +9,7 @@ A C++20 engine for NASDAQ TotalView-ITCH 5.0 market data, built around two ideas
 
 ## First experiment: how fast can we read a full trading day?
 
-**Input:** NASDAQ TotalView-ITCH 5.0 sample file for 2019-01-30 (10 GB uncompressed, 368,366,634 messages).
+**Input:** NASDAQ TotalView-ITCH 5.0 sample file for 2019-01-30 (11.2 GB uncompressed, 368,366,634 messages).
 **Machine:** Mac mini (Apple M4, 16 GB RAM), macOS, Apple clang 21, Release build.
 
 | Reader | Time (s) | Throughput (M msg/s) |
@@ -25,7 +25,7 @@ A C++20 engine for NASDAQ TotalView-ITCH 5.0 market data, built around two ideas
 ### What the data showed
 
 1. **Decompression was not the bottleneck.** Removing gzip barely changed the time (13.05 s to 12.9 s).
-2. **The disk was not the bottleneck either.** `cat` reads the whole file in 3.3 s (about 3.2 GB/s).
+2. **The disk was not the bottleneck either.** `cat` reads the whole file in 3.3 s (about 3.4 GB/s).
 3. **The cost was in the reading loop:** roughly 737 million `fread` calls, two per message. Reading 8 MiB at a time and parsing from memory brings the counter down to disk speed, about 4x faster.
 4. **`mmap` was slower** than buffered `fread` for a single sequential pass on this machine. Page-fault cost is the likely cause, but it is not confirmed yet.
 
@@ -51,7 +51,7 @@ cmake --build build
 
 ## Data
 
-Market data is not included in this repository. Download the sample file `01302019.NASDAQ_ITCH50.gz` (4.4 GB) from NASDAQ's public ITCH samples at https://emi.nasdaq.com/ITCH/Nasdaq%20ITCH/ and place it in `data/`.
+Market data is not included in this repository. Download the sample file `01302019.NASDAQ_ITCH50.gz` (4.8 GB) from NASDAQ's public ITCH samples at https://emi.nasdaq.com/ITCH/Nasdaq%20ITCH/ and place it in `data/`.
 
 ## Run
 
