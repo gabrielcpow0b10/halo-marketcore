@@ -9,3 +9,5 @@ endif()
 add_compile_options(-Wall -Wextra -Wpedantic)
 
 add_executable(itch_count src/itch_count.cpp)
+add_executable(itch_count_mmap src/itch_count_mmap.cpp)
+add_executable(itch_count_chunked src/itch_count_chunked.cpp)
