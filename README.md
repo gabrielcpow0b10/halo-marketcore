@@ -5,7 +5,7 @@ A C++20 engine for NASDAQ TotalView-ITCH 5.0 market data, built around two ideas
 - **Every performance number carries error bars.** Claims come from repeated, controlled runs, not single measurements.
 - **Every run is reproducible.** The goal is deterministic replay, where the same input always produces the same state.
 
-**Status:** early stage. The current code reads a full trading day at the message level; the order book comes next.
+**Status:** early stage. The current code decodes every order message of a full trading day and follows each order from birth to death; the order book comes next.
 
 ## First experiment: how fast can we read a full trading day?
 
@@ -45,6 +45,37 @@ Every reader returns the same message count. These programs only count messages;
 
 There are about 20 new orders per execution; most orders are deleted before they trade.
 
+## Second experiment: how long do orders live?
+
+Every order of the day is followed from birth to death (`itch_lifetimes`). The books balance exactly:
+
+| | Orders |
+|---|---|
+| Born (A + F + U) | 191,919,099 |
+| Deleted | 158,273,361 |
+| Replaced | 27,222,746 |
+| Fully executed | 6,422,992 |
+| Unaccounted for | 0 |
+
+Share of all orders that ended within a given time. Here a replaced order counts as the same order (164,696,353 orders):
+
+| Lived less than | Withdrawn | Executed |
+|---|---|---|
+| 10 µs | <0.01% | 0.01% |
+| 100 µs | 7.33% | 0.16% |
+| 1 ms | 12.71% | 0.44% |
+| 10 ms | 20.86% | 0.65% |
+| 100 ms | 31.78% | 0.86% |
+| 1 s | 49.82% | 1.31% |
+| 2 s | 58.11% | 1.56% |
+| 1 min | 88.43% | 3.29% |
+
+- **Half of all orders are withdrawn within about one second.** Only 3.9% end fully executed.
+- **Almost nothing is withdrawn in under 10 µs, but 7.3% is withdrawn in under 100 µs.** The fastest reactions appear between those two limits.
+- **The choice of definition matters little.** If every replace starts a new order, the 2 s figure is 59.31% instead of 58.11%.
+
+**Limits:** one trading day, so there are no error bars between days yet. All stocks and all hours are pooled. An order that was partly executed and then deleted counts as withdrawn. The data does not say who sent an order or why.
+
 ## Build
 
 ~~~
@@ -64,6 +95,7 @@ gunzip -k data/01302019.NASDAQ_ITCH50.gz
 ./build/itch_count_mmap data/01302019.NASDAQ_ITCH50
 ./build/itch_count_chunked data/01302019.NASDAQ_ITCH50
 ./build/itch_show_adds data/01302019.NASDAQ_ITCH50 AAPL
+./build/itch_lifetimes data/01302019.NASDAQ_ITCH50
 python3 bench/run_bench.py data/01302019.NASDAQ_ITCH50
 ctest --test-dir build
 ~~~
@@ -71,7 +103,9 @@ ctest --test-dir build
 ## Roadmap
 
 - [x] Benchmark harness: N runs per configuration, mean with 95% confidence interval, randomized run order
-- [ ] Add Order parser, then a full order book (A, F, E, C, X, D, U)
-- [ ] Correctness tests (GoogleTest)
+- [x] Decoders for all order messages (A, F, E, C, X, D, U)
+- [x] Order lifetime tracker
+- [ ] Full order book
+- [x] Unit tests (GoogleTest)
 - [ ] Deterministic replay with SHA-256 state hashes
 - [ ] Per-event latency (p50 / p99 / p99.9) on a dedicated Linux machine

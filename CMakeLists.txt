@@ -18,12 +18,16 @@ target_include_directories(itch_show_adds PRIVATE include)
 add_executable(itch_decode_check src/itch_decode_check.cpp)
 target_include_directories(itch_decode_check PRIVATE include)
 
+add_executable(itch_lifetimes src/itch_lifetimes.cpp)
+target_include_directories(itch_lifetimes PRIVATE include)
+
 include(FetchContent)
 FetchContent_Declare(googletest
   URL https://github.com/google/googletest/archive/refs/tags/v1.15.2.tar.gz)
 FetchContent_MakeAvailable(googletest)
 enable_testing()
-add_executable(test_messages tests/test_messages.cpp tests/test_order_events.cpp)
+add_executable(test_messages tests/test_messages.cpp tests/test_order_events.cpp
+               tests/test_lifetime_tracker.cpp)
 target_include_directories(test_messages PRIVATE include)
 target_link_libraries(test_messages PRIVATE GTest::gtest_main)
 include(GoogleTest)
