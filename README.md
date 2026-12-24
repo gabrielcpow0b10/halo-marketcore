@@ -11,23 +11,26 @@ A C++20 engine for NASDAQ TotalView-ITCH 5.0 market data, built around two ideas
 
 **Input:** NASDAQ TotalView-ITCH 5.0 sample file for 2019-01-30 (11.2 GB uncompressed, 368,366,634 messages).
 **Machine:** Mac mini (Apple M4, 16 GB RAM), macOS, Apple clang 21, Release build.
+**Method:** 10 rounds after a discarded warm-up; every round runs all readers once in random order. Times are wall-clock, shown as mean ± 95% confidence interval (Student t).
 
-| Reader | Time (s) | Throughput (M msg/s) |
-|---|---|---|
-| `itch_count`, gzip stream, `fread` per message | 13.05 | 28.2 |
-| `itch_count`, uncompressed, `fread` per message | 12.87 / 12.94 | 28.6 / 28.5 |
-| `itch_count_mmap`, whole file mapped | 16.12 / 15.84 | 22.8 / 23.3 |
-| `itch_count_chunked`, 8 MiB `read()` calls | **3.24 / 3.50** | **113.5 / 105.2** |
-| `cat file > /dev/null` (disk reference) | 3.31 / 3.30 | n/a |
+| Reader | Time (s) | Min to max (s) | M msg/s |
+|---|---|---|---|
+| gzip stream, `fread` per message | 13.51 ± 0.17 | 13.35 to 14.16 | 27.3 |
+| `fread` per message | 13.63 ± 0.12 | 13.33 to 13.82 | 27.0 |
+| `mmap`, whole file | 15.69 ± 0.10 | 15.47 to 15.92 | 23.5 |
+| **8 MiB `read()` chunks** | **3.23 ± <0.01** | 3.23 to 3.24 | **114.0** |
+| `cat` (no parsing) | 3.30 ± <0.01 | 3.29 to 3.31 | n/a |
 
-*Preliminary: two runs per configuration, no confidence intervals yet. Every reader produces the same per-type counts.*
+Every reader returns the same message count. These programs only count messages; they do not maintain an order book. Raw timings are in `bench/results.csv`.
 
 ### What the data showed
 
-1. **Decompression was not the bottleneck.** Removing gzip barely changed the time (13.05 s to 12.9 s).
-2. **The disk was not the bottleneck either.** `cat` reads the whole file in 3.3 s (about 3.4 GB/s).
-3. **The cost was in the reading loop:** roughly 737 million `fread` calls, two per message. Reading 8 MiB at a time and parsing from memory brings the counter down to disk speed, about 4x faster.
-4. **`mmap` was slower** than buffered `fread` for a single sequential pass on this machine. Page-fault cost is the likely cause, but it is not confirmed yet.
+1. **Reading in chunks is 4.2x faster.** The original loop makes about 737 million `fread` calls, two per message. Reading 8 MiB at a time and parsing from memory removes that cost.
+2. **Decompression is not the bottleneck.** The gzip and uncompressed `fread` intervals overlap: `gunzip` runs in parallel in its own process.
+3. **`mmap` is the slowest reader** for a single sequential pass on this machine. Page-fault cost is the likely cause, but it is not confirmed.
+4. **`cat` is not the disk limit.** The chunked reader beats it by about 2% while also counting messages, so the true ceiling of the SSD is still unknown.
+
+**Limits:** the intervals describe one session. `fread` took 12.9 s in an earlier session the same day, a shift larger than the interval above. The operating system file cache was not cleared between runs.
 
 ### The day at a glance
 
@@ -64,7 +67,7 @@ gunzip -k data/01302019.NASDAQ_ITCH50.gz
 
 ## Roadmap
 
-- [ ] Benchmark harness: N runs per configuration, mean with 95% confidence interval, randomized run order
+- [x] Benchmark harness: N runs per configuration, mean with 95% confidence interval, randomized run order
 - [ ] Add Order parser, then a full order book (A, F, E, C, X, D, U)
 - [ ] Correctness tests (GoogleTest)
 - [ ] Deterministic replay with SHA-256 state hashes
