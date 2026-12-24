@@ -63,6 +63,9 @@ gunzip -k data/01302019.NASDAQ_ITCH50.gz
 ./build/itch_count < data/01302019.NASDAQ_ITCH50
 ./build/itch_count_mmap data/01302019.NASDAQ_ITCH50
 ./build/itch_count_chunked data/01302019.NASDAQ_ITCH50
+./build/itch_show_adds data/01302019.NASDAQ_ITCH50 AAPL
+python3 bench/run_bench.py data/01302019.NASDAQ_ITCH50
+ctest --test-dir build
 ~~~
 
 ## Roadmap

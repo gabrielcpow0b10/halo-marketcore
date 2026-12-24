@@ -11,3 +11,17 @@ add_compile_options(-Wall -Wextra -Wpedantic)
 add_executable(itch_count src/itch_count.cpp)
 add_executable(itch_count_mmap src/itch_count_mmap.cpp)
 add_executable(itch_count_chunked src/itch_count_chunked.cpp)
+
+add_executable(itch_show_adds src/itch_show_adds.cpp)
+target_include_directories(itch_show_adds PRIVATE include)
+
+include(FetchContent)
+FetchContent_Declare(googletest
+  URL https://github.com/google/googletest/archive/refs/tags/v1.15.2.tar.gz)
+FetchContent_MakeAvailable(googletest)
+enable_testing()
+add_executable(test_messages tests/test_messages.cpp)
+target_include_directories(test_messages PRIVATE include)
+target_link_libraries(test_messages PRIVATE GTest::gtest_main)
+include(GoogleTest)
+gtest_discover_tests(test_messages)
