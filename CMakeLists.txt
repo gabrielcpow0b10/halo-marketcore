@@ -15,12 +15,15 @@ add_executable(itch_count_chunked src/itch_count_chunked.cpp)
 add_executable(itch_show_adds src/itch_show_adds.cpp)
 target_include_directories(itch_show_adds PRIVATE include)
 
+add_executable(itch_decode_check src/itch_decode_check.cpp)
+target_include_directories(itch_decode_check PRIVATE include)
+
 include(FetchContent)
 FetchContent_Declare(googletest
   URL https://github.com/google/googletest/archive/refs/tags/v1.15.2.tar.gz)
 FetchContent_MakeAvailable(googletest)
 enable_testing()
-add_executable(test_messages tests/test_messages.cpp)
+add_executable(test_messages tests/test_messages.cpp tests/test_order_events.cpp)
 target_include_directories(test_messages PRIVATE include)
 target_link_libraries(test_messages PRIVATE GTest::gtest_main)
 include(GoogleTest)

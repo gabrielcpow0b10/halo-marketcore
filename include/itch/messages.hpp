@@ -34,9 +34,11 @@ struct AddOrder {
     std::uint32_t price;       // fixed point: 1 unit = $0.0001
 };
 
-// Returns nullopt if the message is not a well-formed Add Order ('A').
+// Returns nullopt if the message is not a well-formed Add Order ('A' or 'F').
 inline std::optional<AddOrder> parse_add_order(Bytes m) {
-    if (m.size() != AddOrder::kSize || m[0] != 'A') { return std::nullopt; }
+    const bool a = m.size() == AddOrder::kSize && m[0] == 'A';
+    const bool f = m.size() == AddOrder::kSize + 4 && m[0] == 'F';  // adds a firm id
+    if (!a && !f) { return std::nullopt; }
     if (m[19] != 'B' && m[19] != 'S') { return std::nullopt; }
     const unsigned char* p = m.data();
     std::string_view stock(reinterpret_cast<const char*>(p + 24), 8);
