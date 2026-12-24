@@ -1,6 +1,8 @@
 // itch_lifetimes.cpp: how long do orders live? Follows every order of the day,
 // checks that every birth is accounted for, and prints how many ended quickly.
+#include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstdio>
 #include <vector>
 #include "itch/lifetime_tracker.hpp"
@@ -38,11 +40,43 @@ struct Table {
 
 unsigned long long ull(std::uint64_t v) { return v; }
 
+// Lifetimes in bins of equal width on a log scale: one bin below 1 us, then
+// 20 per factor of ten, up to 10^14 ns (longer than a day).
+class Histogram {
+public:
+    Histogram() {
+        edges_.push_back(0);
+        for (int i = 0; i <= 220; ++i) {
+            edges_.push_back(static_cast<std::uint64_t>(std::llround(std::pow(10.0, 3 + i / 20.0))));
+        }
+        withdrawn_.resize(edges_.size() - 1);
+        executed_.resize(edges_.size() - 1);
+    }
+    void count(std::uint64_t life, bool was_executed) {
+        const auto it = std::upper_bound(edges_.begin(), edges_.end() - 1, life);
+        const auto bin = static_cast<std::size_t>(it - edges_.begin()) - 1;
+        ++(was_executed ? executed_ : withdrawn_)[bin];
+    }
+    bool write_csv(const char* path) const {
+        std::FILE* out = std::fopen(path, "w");
+        if (out == nullptr) { return false; }
+        std::fprintf(out, "from_ns,to_ns,withdrawn,executed\n");
+        for (std::size_t i = 0; i < withdrawn_.size(); ++i) {
+            std::fprintf(out, "%llu,%llu,%llu,%llu\n", ull(edges_[i]), ull(edges_[i + 1]),
+                         ull(withdrawn_[i]), ull(executed_[i]));
+        }
+        return std::fclose(out) == 0;
+    }
+
+private:
+    std::vector<std::uint64_t> edges_, withdrawn_, executed_;
+};
+
 }  // namespace
 
 int main(int argc, char** argv) {
-    if (argc != 2) {
-        std::fprintf(stderr, "usage: %s <itch-file>\n", argv[0]);
+    if (argc != 2 && argc != 3) {
+        std::fprintf(stderr, "usage: %s <itch-file> [histogram.csv]\n", argv[0]);
         return 1;
     }
     std::FILE* f = std::fopen(argv[1], "rb");
@@ -55,6 +89,7 @@ int main(int argc, char** argv) {
     std::size_t peak = 0;
     Table by_ref;    // every reference is an order; a replace ends it
     Table by_chain;  // a replaced order is still the same order
+    Histogram histogram;  // same definition as by_chain
 
     std::vector<unsigned char> msg(1 << 16);
     unsigned char hdr[2];
@@ -86,6 +121,7 @@ int main(int argc, char** argv) {
         by_ref.count(ended->death - ended->birth, executed);
         if (ended->how != itch::End::Replaced) {
             by_chain.count(ended->death - ended->first_birth, executed);
+            histogram.count(ended->death - ended->first_birth, executed);
         }
     }
     std::fclose(f);
@@ -108,5 +144,9 @@ int main(int argc, char** argv) {
 
     by_ref.print("Each reference is an order", tracker.born());
     by_chain.print("A replaced order is the same order", tracker.born() - replaces);
+    if (argc == 3) {
+        if (!histogram.write_csv(argv[2])) { std::perror(argv[2]); return 1; }
+        std::printf("\nhistogram written to %s\n", argv[2]);
+    }
     return ok ? 0 : 1;
 }

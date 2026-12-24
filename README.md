@@ -57,6 +57,8 @@ Every order of the day is followed from birth to death (`itch_lifetimes`). The b
 | Fully executed | 6,422,992 |
 | Unaccounted for | 0 |
 
+![Histogram and running total of order lifetimes](results/lifetimes_2019-01-30.png)
+
 Share of all orders that ended within a given time. Here a replaced order counts as the same order (164,696,353 orders):
 
 | Lived less than | Withdrawn | Executed |
@@ -73,6 +75,18 @@ Share of all orders that ended within a given time. Here a replaced order counts
 - **Half of all orders are withdrawn within about one second.** Only 3.9% end fully executed.
 - **Almost nothing is withdrawn in under 10 µs, but 7.3% is withdrawn in under 100 µs.** The fastest reactions appear between those two limits.
 - **The choice of definition matters little.** If every replace starts a new order, the 2 s figure is 59.31% instead of 58.11%.
+
+**Many lifetimes sit on round numbers.** The histogram is not smooth. It has narrow spikes at or just after times that a person would choose:
+
+| Spike near | Bin | Withdrawn in that bin |
+|---|---|---|
+| 30 ms | 28.2 to 31.6 ms | 2.19% |
+| 500 ms | 501 to 562 ms | 1.71% |
+| 1 s | 1 to 1.12 s | 1.89% |
+| 20 s | 20 to 22.4 s | 2.08% |
+| 6.5 h | 6.22 to 6.98 h | 0.63% |
+
+These spikes look like timers: programs that withdraw an order after a fixed wait. The last one matches the length of the regular session (9:30 to 16:00), as if orders placed at the open were withdrawn at the close. Both readings are hypotheses; the data shows the times, not the reasons.
 
 **Limits:** one trading day, so there are no error bars between days yet. All stocks and all hours are pooled. An order that was partly executed and then deleted counts as withdrawn. The data does not say who sent an order or why.
 
@@ -95,7 +109,8 @@ gunzip -k data/01302019.NASDAQ_ITCH50.gz
 ./build/itch_count_mmap data/01302019.NASDAQ_ITCH50
 ./build/itch_count_chunked data/01302019.NASDAQ_ITCH50
 ./build/itch_show_adds data/01302019.NASDAQ_ITCH50 AAPL
-./build/itch_lifetimes data/01302019.NASDAQ_ITCH50
+./build/itch_lifetimes data/01302019.NASDAQ_ITCH50 results/lifetimes_2019-01-30.csv
+python3 plots/plot_lifetimes.py results/lifetimes_2019-01-30.csv results/lifetimes_2019-01-30.png  # needs matplotlib
 python3 bench/run_bench.py data/01302019.NASDAQ_ITCH50
 ctest --test-dir build
 ~~~
