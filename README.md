@@ -1,5 +1,7 @@
 # halo-marketcore
 
+[![CI](https://github.com/gabrielcpow0b10/halo-marketcore/actions/workflows/ci.yml/badge.svg)](https://github.com/gabrielcpow0b10/halo-marketcore/actions/workflows/ci.yml)
+
 A C++20 engine for NASDAQ TotalView-ITCH 5.0 market data, built around two ideas:
 
 - **Every performance number carries error bars.** Claims come from repeated, controlled runs, not single measurements.
@@ -95,7 +97,10 @@ These spikes look like timers: programs that withdraw an order after a fixed wai
 ~~~
 cmake -B build
 cmake --build build
+ctest --test-dir build
 ~~~
+
+The tests download GoogleTest. To build without them, add `-DBUILD_TESTING=OFF` to the first command.
 
 ## Data
 
@@ -122,5 +127,6 @@ ctest --test-dir build
 - [x] Order lifetime tracker
 - [ ] Full order book
 - [x] Unit tests (GoogleTest)
+- [x] Continuous integration: Linux and macOS, GCC and Clang, address and undefined-behavior sanitizers
 - [ ] Deterministic replay with SHA-256 state hashes
 - [ ] Per-event latency (p50 / p99 / p99.9) on a dedicated Linux machine

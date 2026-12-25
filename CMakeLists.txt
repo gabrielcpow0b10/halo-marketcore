@@ -21,14 +21,18 @@ target_include_directories(itch_decode_check PRIVATE include)
 add_executable(itch_lifetimes src/itch_lifetimes.cpp)
 target_include_directories(itch_lifetimes PRIVATE include)
 
-include(FetchContent)
-FetchContent_Declare(googletest
-  URL https://github.com/google/googletest/archive/refs/tags/v1.15.2.tar.gz)
-FetchContent_MakeAvailable(googletest)
-enable_testing()
-add_executable(test_messages tests/test_messages.cpp tests/test_order_events.cpp
-               tests/test_lifetime_tracker.cpp tests/test_message_reader.cpp)
-target_include_directories(test_messages PRIVATE include)
-target_link_libraries(test_messages PRIVATE GTest::gtest_main)
-include(GoogleTest)
-gtest_discover_tests(test_messages)
+option(BUILD_TESTING "Build the unit tests (downloads GoogleTest)" ON)
+if(BUILD_TESTING)
+  include(FetchContent)
+  FetchContent_Declare(googletest
+    URL https://github.com/google/googletest/archive/refs/tags/v1.15.2.tar.gz
+    URL_HASH SHA256=7b42b4d6ed48810c5362c265a17faebe90dc2373c885e5216439d37927f02926)
+  FetchContent_MakeAvailable(googletest)
+  enable_testing()
+  add_executable(test_messages tests/test_messages.cpp tests/test_order_events.cpp
+                 tests/test_lifetime_tracker.cpp tests/test_message_reader.cpp)
+  target_include_directories(test_messages PRIVATE include)
+  target_link_libraries(test_messages PRIVATE GTest::gtest_main)
+  include(GoogleTest)
+  gtest_discover_tests(test_messages)
+endif()
