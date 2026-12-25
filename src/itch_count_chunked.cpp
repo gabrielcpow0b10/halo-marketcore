@@ -2,6 +2,7 @@
 // calls and parses messages from memory. A message cut at the end of a chunk
 // is moved to the front of the buffer before the next read.
 #include <array>
+#include <cerrno>
 #include <chrono>
 #include <cstdint>
 #include <cstdio>
@@ -29,6 +30,7 @@ int main(int argc, char** argv) {
     const auto start = std::chrono::steady_clock::now();
     for (;;) {
         const ssize_t n = read(fd, buf.data() + have, kChunk);
+        if (n < 0 && errno == EINTR) { continue; }
         if (n < 0) { std::perror("read"); return 1; }
         if (n == 0) { break; }
         have += static_cast<std::size_t>(n);
@@ -47,9 +49,7 @@ int main(int argc, char** argv) {
         std::memmove(buf.data(), buf.data() + pos, have - pos);
         have -= pos;
     }
-    if (have != 0) {
-        std::fprintf(stderr, "warning: input ended mid-message\n");
-    }
+    const bool truncated = have != 0;
     const double secs = std::chrono::duration<double>(
         std::chrono::steady_clock::now() - start).count();
     close(fd);
@@ -61,5 +61,9 @@ int main(int argc, char** argv) {
     }
     std::printf("total  %llu messages in %.2f s (%.1f M msg/s)\n",
                 static_cast<unsigned long long>(total), secs, total / secs / 1e6);
+    if (truncated) {
+        std::fprintf(stderr, "error: input ended inside a message\n");
+        return 1;
+    }
     return 0;
 }

@@ -19,15 +19,19 @@ int main(int argc, char** argv) {
     struct stat st{};
     if (fstat(fd, &st) != 0) { std::perror("fstat"); return 1; }
     const std::size_t size = static_cast<std::size_t>(st.st_size);
-    void* map = mmap(nullptr, size, PROT_READ, MAP_PRIVATE, fd, 0);
-    if (map == MAP_FAILED) { std::perror("mmap"); return 1; }
+    void* map = nullptr;
+    if (size != 0) {  // mmap does not accept an empty file
+        map = mmap(nullptr, size, PROT_READ, MAP_PRIVATE, fd, 0);
+        if (map == MAP_FAILED) { std::perror("mmap"); return 1; }
+        madvise(map, size, MADV_SEQUENTIAL);
+    }
     close(fd);
-    madvise(map, size, MADV_SEQUENTIAL);
 
     const auto* p = static_cast<const unsigned char*>(map);
     const auto* const end = p + size;
     std::array<std::uint64_t, 256> counts{};
     std::uint64_t total = 0;
+    bool truncated = false;
 
     const auto start = std::chrono::steady_clock::now();
     while (end - p >= 2) {
@@ -35,13 +39,14 @@ int main(int argc, char** argv) {
         p += 2;
         if (len == 0) { continue; }
         if (static_cast<std::size_t>(end - p) < len) {
-            std::fprintf(stderr, "warning: input ended mid-message\n");
+            truncated = true;
             break;
         }
         ++counts[p[0]];
         ++total;
         p += len;
     }
+    if (end - p == 1) { truncated = true; }  // half a length field
     const double secs = std::chrono::duration<double>(
         std::chrono::steady_clock::now() - start).count();
 
@@ -52,6 +57,10 @@ int main(int argc, char** argv) {
     }
     std::printf("total  %llu messages in %.2f s (%.1f M msg/s)\n",
                 static_cast<unsigned long long>(total), secs, total / secs / 1e6);
-    munmap(map, size);
+    if (map != nullptr) { munmap(map, size); }
+    if (truncated) {
+        std::fprintf(stderr, "error: input ended inside a message\n");
+        return 1;
+    }
     return 0;
 }

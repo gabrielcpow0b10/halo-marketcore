@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(halo_marketcore LANGUAGES CXX)
+project(halo_marketcore VERSION 0.1.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -38,4 +38,10 @@ if(BUILD_TESTING)
   target_link_libraries(test_messages PRIVATE GTest::gtest_main)
   include(GoogleTest)
   gtest_discover_tests(test_messages)
+
+  # Runs the built programs on generated files, both valid and damaged.
+  find_package(Python3 REQUIRED COMPONENTS Interpreter)
+  add_test(NAME Programs.AgreeOnGeneratedFiles
+           COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_programs.py
+                   $<TARGET_FILE_DIR:itch_count>)
 endif()

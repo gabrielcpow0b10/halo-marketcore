@@ -23,7 +23,7 @@ A C++20 engine for NASDAQ TotalView-ITCH 5.0 market data, built around two ideas
 | **8 MiB `read()` chunks** | **3.23 ± <0.01** | 3.23 to 3.24 | **114.0** |
 | `cat` (no parsing) | 3.30 ± <0.01 | 3.29 to 3.31 | n/a |
 
-Every reader returns the same message count. These programs only count messages; they do not maintain an order book. Raw timings are in `bench/results.csv`.
+Every reader returns the same message count. These programs only count messages; they do not maintain an order book. Raw timings are in `bench/results.csv`; `bench/results.json` records the commit, compiler, machine and SHA-256 of the input.
 
 ### What the data showed
 
@@ -92,6 +92,27 @@ These spikes look like timers: programs that withdraw an order after a fixed wai
 
 **Limits:** one trading day, so there are no error bars between days yet. All stocks and all hours are pooled. An order that was partly executed and then deleted counts as withdrawn. The data does not say who sent an order or why.
 
+## Related work
+
+- **Hasbrouck and Saar (2009)** studied 100 Nasdaq stocks on INET and found that over one third of nonmarketable limit orders were cancelled within two seconds. They called them "fleeting orders". Their sample and order types differ from the ones here, so the percentages are not directly comparable. [Journal of Financial Markets 12(2), 143-172](https://econpapers.repec.org/RePEc:eee:finmar:v:12:y:2009:i:2:p:143-172)
+- **Prix, Loistl and Huetl (2007)** found peaks in the lifetimes of cancelled Xetra orders at 1, 2, 30 and 60 seconds, among others. Lifetimes at round times are therefore a known pattern. The spikes above show it in one day of Nasdaq data with nanosecond timestamps, including times below one second. [European Journal of Finance 13(8), 717-739](https://doi.org/10.1080/13518470701705538)
+- **Cheung, Feng, Srinivas and Ramakrishnan (2026)** predict when a passive order fills and whether the fill is adverse, using simulated orders that are never cancelled. The next question here is about real orders that were cancelled: what did cancelling save them? [arXiv:2612.12087](https://arxiv.org/abs/2612.12087)
+
+## Quick start
+
+No download needed. This writes a small synthetic file, follows its orders and prints the same tables as above:
+
+~~~
+cmake -B build
+cmake --build build
+python3 tools/make_sample.py sample.itch
+./build/itch_lifetimes sample.itch
+~~~
+
+The sample has the right format, but its orders are random and say nothing about a real market.
+
+**Requirements:** CMake 3.25 or later, a C++20 compiler (GCC and Clang are tested on every push) and Linux or macOS. The tests and scripts use Python 3.9 or later; only the plot needs matplotlib 3.5 or later.
+
 ## Build
 
 ~~~
@@ -126,7 +147,7 @@ ctest --test-dir build
 - [x] Decoders for all order messages (A, F, E, C, X, D, U)
 - [x] Order lifetime tracker
 - [ ] Full order book
-- [x] Unit tests (GoogleTest)
+- [x] Unit tests (GoogleTest), and a test that runs every reader on valid and damaged files
 - [x] Continuous integration: Linux and macOS, GCC and Clang, address and undefined-behavior sanitizers
 - [ ] Deterministic replay with SHA-256 state hashes
 - [ ] Per-event latency (p50 / p99 / p99.9) on a dedicated Linux machine
