@@ -17,22 +17,22 @@ A C++20 engine for NASDAQ TotalView-ITCH 5.0 market data, built around two ideas
 
 | Reader | Time (s) | Min to max (s) | M msg/s |
 |---|---|---|---|
-| gzip stream, `fread` per message | 13.51 ± 0.17 | 13.35 to 14.16 | 27.3 |
-| `fread` per message | 13.63 ± 0.12 | 13.33 to 13.82 | 27.0 |
-| `mmap`, whole file | 15.69 ± 0.10 | 15.47 to 15.92 | 23.5 |
-| **8 MiB `read()` chunks** | **3.23 ± <0.01** | 3.23 to 3.24 | **114.0** |
-| `cat` (no parsing) | 3.30 ± <0.01 | 3.29 to 3.31 | n/a |
+| gzip stream, `fread` per message | 13.46 ± 0.13 | 13.08 to 13.69 | 27.4 |
+| `fread` per message | 13.39 ± 0.13 | 13.01 to 13.61 | 27.5 |
+| `mmap`, whole file | 16.61 ± 0.15 | 16.26 to 16.85 | 22.2 |
+| **8 MiB `read()` chunks** | **3.26 ± 0.01** | 3.25 to 3.30 | **113.0** |
+| `cat` (no parsing) | 3.34 ± 0.02 | 3.32 to 3.38 | n/a |
 
 Every reader returns the same message count. These programs only count messages; they do not maintain an order book. Raw timings are in `bench/results.csv`; `bench/results.json` records the commit, compiler, machine and SHA-256 of the input.
 
 ### What the data showed
 
-1. **Reading in chunks is 4.2x faster.** The original loop makes about 737 million `fread` calls, two per message. Reading 8 MiB at a time and parsing from memory removes that cost.
-2. **Decompression added no measurable time.** Paired by round, gzip minus uncompressed `fread` is -0.12 ± 0.22 s (95% CI), so no difference was detected here: `gunzip` runs in parallel in its own process.
+1. **Reading in chunks is 4.1x faster.** The original loop makes about 737 million `fread` calls, two per message. Reading 8 MiB at a time and parsing from memory removes that cost.
+2. **Decompression added no measurable time.** Paired by round, gzip minus uncompressed `fread` is 0.08 ± 0.10 s (95% CI), so no difference was detected here: `gunzip` runs in parallel in its own process.
 3. **`mmap` is the slowest reader** for a single sequential pass on this machine. Page-fault cost is the likely cause, but it is not confirmed.
 4. **`cat` is not the disk limit.** The chunked reader beats it by about 2% while also counting messages, so the true ceiling of the SSD is still unknown.
 
-**Limits:** the intervals describe one session. `fread` took 12.9 s in an earlier session the same day, a shift larger than the interval above. The operating system file cache was not cleared between runs.
+**Limits:** the intervals describe one session, and sessions differ by more than the intervals. Two days earlier, with a previous version of the readers, `mmap` took 15.69 ± 0.10 s and `fread` 13.63 ± 0.12 s (`bench/results_2026-12-23.csv`). The chunked reader was also the fastest then, by 4.2x, and `mmap` the slowest. The operating system file cache was not cleared between runs.
 
 ### The day at a glance
 
