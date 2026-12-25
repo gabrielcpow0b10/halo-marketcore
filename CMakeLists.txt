@@ -24,10 +24,13 @@ target_include_directories(itch_lifetimes PRIVATE include)
 option(BUILD_TESTING "Build the unit tests (downloads GoogleTest)" ON)
 if(BUILD_TESTING)
   include(FetchContent)
-  FetchContent_Declare(googletest
+  FetchContent_Declare(googletest SYSTEM
     URL https://github.com/google/googletest/archive/refs/tags/v1.15.2.tar.gz
     URL_HASH SHA256=7b42b4d6ed48810c5362c265a17faebe90dc2373c885e5216439d37927f02926)
+  # A new warning inside GoogleTest must not fail this build.
+  set(CMAKE_COMPILE_WARNING_AS_ERROR OFF)
   FetchContent_MakeAvailable(googletest)
+  unset(CMAKE_COMPILE_WARNING_AS_ERROR)  # back to the value given by the user
   enable_testing()
   add_executable(test_messages tests/test_messages.cpp tests/test_order_events.cpp
                  tests/test_lifetime_tracker.cpp tests/test_message_reader.cpp)
