@@ -27,7 +27,7 @@ FetchContent_Declare(googletest
 FetchContent_MakeAvailable(googletest)
 enable_testing()
 add_executable(test_messages tests/test_messages.cpp tests/test_order_events.cpp
-               tests/test_lifetime_tracker.cpp)
+               tests/test_lifetime_tracker.cpp tests/test_message_reader.cpp)
 target_include_directories(test_messages PRIVATE include)
 target_link_libraries(test_messages PRIVATE GTest::gtest_main)
 include(GoogleTest)

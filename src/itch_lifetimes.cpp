@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <vector>
 #include "itch/lifetime_tracker.hpp"
+#include "itch/message_reader.hpp"
 
 namespace {
 
@@ -85,35 +86,36 @@ int main(int argc, char** argv) {
 
     itch::LifetimeTracker tracker(8'000'000);
     std::array<std::uint64_t, 4> ends{};
-    std::uint64_t replaces = 0;
     std::size_t peak = 0;
     Table by_ref;    // every reference is an order; a replace ends it
     Table by_chain;  // a replaced order is still the same order
     Histogram histogram;  // same definition as by_chain
 
-    std::vector<unsigned char> msg(1 << 16);
-    unsigned char hdr[2];
-    while (std::fread(hdr, 1, 2, f) == 2) {
-        const std::size_t len = itch::read_be<2>(hdr);
-        if (len == 0) { continue; }
-        if (std::fread(msg.data(), 1, len, f) != len) {
-            std::fprintf(stderr, "warning: input ended mid-message\n");
-            break;
-        }
-        const itch::Bytes m{msg.data(), len};
+    std::uint64_t malformed = 0;  // an order message of the wrong size
+    itch::MessageReader reader(f);
+    while (const auto next = reader.next()) {
+        const itch::Bytes m = *next;
         std::optional<itch::EndedOrder> ended;
-        if (const auto a = itch::parse_add_order(m)) {
-            tracker.add(*a);
-        } else if (const auto d = itch::parse_order_delete(m)) {
-            ended = tracker.remove(*d);
-        } else if (const auto u = itch::parse_order_replace(m)) {
-            ended = tracker.replace(*u);
-            ++replaces;
-        } else if (const auto e = itch::parse_order_executed(m)) {
-            ended = tracker.execute(*e);
-        } else if (const auto x = itch::parse_order_cancel(m)) {
-            ended = tracker.cancel(*x);
+        bool decoded = false;
+        switch (m[0]) {
+            case 'A': case 'F':
+                if (const auto a = itch::parse_add_order(m)) { decoded = true; tracker.add(*a); }
+                break;
+            case 'E': case 'C':
+                if (const auto e = itch::parse_order_executed(m)) { decoded = true; ended = tracker.execute(*e); }
+                break;
+            case 'X':
+                if (const auto x = itch::parse_order_cancel(m)) { decoded = true; ended = tracker.cancel(*x); }
+                break;
+            case 'D':
+                if (const auto d = itch::parse_order_delete(m)) { decoded = true; ended = tracker.remove(*d); }
+                break;
+            case 'U':
+                if (const auto u = itch::parse_order_replace(m)) { decoded = true; ended = tracker.replace(*u); }
+                break;
+            default: continue;  // not about an order
         }
+        if (!decoded) { ++malformed; }
         if (tracker.live() > peak) { peak = tracker.live(); }
         if (!ended) { continue; }
         ++ends[static_cast<std::size_t>(ended->how)];
@@ -126,6 +128,7 @@ int main(int argc, char** argv) {
     }
     std::fclose(f);
 
+    const std::uint64_t replaces = ends[static_cast<std::size_t>(itch::End::Replaced)];
     const std::uint64_t total = ends[0] + ends[1] + ends[2] + ends[3] + tracker.live();
     const auto& err = tracker.errors();
     std::printf("born               %12llu\n", ull(tracker.born()));
@@ -135,12 +138,18 @@ int main(int argc, char** argv) {
     std::printf("  replaced         %12llu\n", ull(ends[3]));
     std::printf("  alive at the end %12llu\n", ull(tracker.live()));
     std::printf("most alive at once %12llu\n", ull(peak));
-    std::printf("errors: %llu unknown, %llu duplicate, %llu too many shares\n",
-                ull(err.unknown_ref), ull(err.duplicate_ref), ull(err.too_many_shares));
-    const bool ok = total == tracker.born() && err.unknown_ref == 0 &&
-                    err.duplicate_ref == 0 && err.too_many_shares == 0;
+    std::printf("errors: %llu unknown, %llu duplicate, %llu too many shares, "
+                "%llu out of order, %llu malformed\n",
+                ull(err.unknown_ref), ull(err.duplicate_ref), ull(err.too_many_shares),
+                ull(err.out_of_order), ull(malformed));
+    std::printf("input: %s\n", itch::describe(reader.end()));
+    const bool ok = total == tracker.born() && err.total() == 0 && malformed == 0;
     std::printf("accounting: %s\n", ok ? "OK" : "DOES NOT ADD UP");
-    if (tracker.born() == replaces) { return ok ? 0 : 1; }
+    if (!ok || reader.end() != itch::ReadEnd::Clean) {
+        std::fprintf(stderr, "error: bad or incomplete input, no results written\n");
+        return 1;
+    }
+    if (tracker.born() == replaces) { return 0; }
 
     by_ref.print("Each reference is an order", tracker.born());
     by_chain.print("A replaced order is the same order", tracker.born() - replaces);
@@ -148,5 +157,5 @@ int main(int argc, char** argv) {
         if (!histogram.write_csv(argv[2])) { std::perror(argv[2]); return 1; }
         std::printf("\nhistogram written to %s\n", argv[2]);
     }
-    return ok ? 0 : 1;
+    return 0;
 }

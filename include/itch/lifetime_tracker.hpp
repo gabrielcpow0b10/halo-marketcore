@@ -22,13 +22,19 @@ public:
         std::uint64_t unknown_ref = 0;    // event for an order never seen
         std::uint64_t duplicate_ref = 0;  // two births with the same reference
         std::uint64_t too_many_shares = 0;  // removed more shares than were left
+        std::uint64_t out_of_order = 0;     // event earlier than the order's birth
+
+        std::uint64_t total() const {
+            return unknown_ref + duplicate_ref + too_many_shares + out_of_order;
+        }
     };
 
     explicit LifetimeTracker(std::size_t expected_live = 0) { live_.reserve(expected_live); }
 
     void add(const AddOrder& a) { insert(a.order_ref, {a.timestamp, a.timestamp, a.shares}); }
 
-    // Each call returns the order if this event ended it.
+    // Each call returns the order if this event ended it. A bad event is
+    // counted in errors() and changes nothing else.
     std::optional<EndedOrder> execute(const OrderExecuted& e) {
         return take(e.order_ref, e.shares, e.timestamp, End::Executed);
     }
@@ -39,9 +45,9 @@ public:
         return finish(d.order_ref, d.timestamp, End::Deleted);
     }
     std::optional<EndedOrder> replace(const OrderReplace& u) {
+        if (live_.contains(u.new_ref)) { ++errors_.duplicate_ref; return std::nullopt; }
         const auto old = finish(u.old_ref, u.timestamp, End::Replaced);
-        const std::uint64_t first = old ? old->first_birth : u.timestamp;
-        insert(u.new_ref, {u.timestamp, first, u.shares});
+        if (old) { insert(u.new_ref, {u.timestamp, old->first_birth, u.shares}); }
         return old;
     }
 
@@ -63,6 +69,7 @@ private:
     std::optional<EndedOrder> finish(std::uint64_t ref, std::uint64_t now, End how) {
         const auto it = live_.find(ref);
         if (it == live_.end()) { ++errors_.unknown_ref; return std::nullopt; }
+        if (now < it->second.birth) { ++errors_.out_of_order; return std::nullopt; }
         const EndedOrder ended{it->second.birth, it->second.first_birth, now, how};
         live_.erase(it);
         return ended;
@@ -73,6 +80,7 @@ private:
                                    std::uint64_t now, End how) {
         const auto it = live_.find(ref);
         if (it == live_.end()) { ++errors_.unknown_ref; return std::nullopt; }
+        if (now < it->second.birth) { ++errors_.out_of_order; return std::nullopt; }
         if (shares > it->second.shares) { ++errors_.too_many_shares; return std::nullopt; }
         it->second.shares -= shares;
         if (it->second.shares != 0) { return std::nullopt; }

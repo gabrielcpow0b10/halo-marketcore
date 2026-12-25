@@ -66,4 +66,27 @@ TEST(LifetimeTracker, CountsBadEvents) {
     EXPECT_EQ(t.live(), 1u);
 }
 
+TEST(LifetimeTracker, RejectsEventsBeforeBirth) {
+    LifetimeTracker t;
+    t.add(add(1, 100, 10));
+    EXPECT_FALSE(t.remove({50, 1}).has_value());
+    EXPECT_FALSE(t.execute({50, 1, 4}).has_value());
+    EXPECT_FALSE(t.replace({50, 1, 2, 10, 1'632'600}).has_value());
+    EXPECT_EQ(t.errors().out_of_order, 3u);
+    EXPECT_EQ(t.live(), 1u);
+    EXPECT_TRUE(t.execute({200, 1, 10}).has_value());  // still has all its shares
+}
+
+TEST(LifetimeTracker, BadReplaceChangesNothing) {
+    LifetimeTracker t;
+    t.add(add(1, 100, 10));
+    t.add(add(2, 110, 10));
+    EXPECT_FALSE(t.replace({200, 99, 3, 10, 1'632'600}).has_value());  // unknown old
+    EXPECT_FALSE(t.replace({200, 1, 2, 10, 1'632'600}).has_value());   // new one taken
+    EXPECT_EQ(t.errors().unknown_ref, 1u);
+    EXPECT_EQ(t.errors().duplicate_ref, 1u);
+    EXPECT_EQ(t.born(), 2u);
+    EXPECT_EQ(t.live(), 2u);
+}
+
 }  // namespace

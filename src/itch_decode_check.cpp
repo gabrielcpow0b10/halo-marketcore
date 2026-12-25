@@ -2,7 +2,7 @@
 // how many of each type were understood and how many were malformed.
 #include <array>
 #include <cstdio>
-#include <vector>
+#include "itch/message_reader.hpp"
 #include "itch/order_events.hpp"
 
 int main(int argc, char** argv) {
@@ -16,16 +16,9 @@ int main(int argc, char** argv) {
 
     std::array<std::uint64_t, 256> good{};
     std::uint64_t bad = 0;
-    std::vector<unsigned char> msg(1 << 16);
-    unsigned char hdr[2];
-    while (std::fread(hdr, 1, 2, f) == 2) {
-        const std::size_t len = itch::read_be<2>(hdr);
-        if (len == 0) { continue; }
-        if (std::fread(msg.data(), 1, len, f) != len) {
-            std::fprintf(stderr, "warning: input ended mid-message\n");
-            break;
-        }
-        const itch::Bytes m{msg.data(), len};
+    itch::MessageReader reader(f);
+    while (const auto next = reader.next()) {
+        const itch::Bytes m = *next;
         bool ok = false;
         switch (m[0]) {
             case 'A': case 'F': ok = itch::parse_add_order(m).has_value(); break;
@@ -42,5 +35,6 @@ int main(int argc, char** argv) {
         std::printf("%c  %12llu\n", t, static_cast<unsigned long long>(good[t]));
     }
     std::printf("malformed: %llu\n", static_cast<unsigned long long>(bad));
-    return bad == 0 ? 0 : 1;
+    std::printf("input: %s\n", itch::describe(reader.end()));
+    return bad == 0 && reader.end() == itch::ReadEnd::Clean ? 0 : 1;
 }

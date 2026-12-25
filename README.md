@@ -26,7 +26,7 @@ Every reader returns the same message count. These programs only count messages;
 ### What the data showed
 
 1. **Reading in chunks is 4.2x faster.** The original loop makes about 737 million `fread` calls, two per message. Reading 8 MiB at a time and parsing from memory removes that cost.
-2. **Decompression is not the bottleneck.** The gzip and uncompressed `fread` intervals overlap: `gunzip` runs in parallel in its own process.
+2. **Decompression added no measurable time.** Paired by round, gzip minus uncompressed `fread` is -0.12 ± 0.22 s (95% CI), so no difference was detected here: `gunzip` runs in parallel in its own process.
 3. **`mmap` is the slowest reader** for a single sequential pass on this machine. Page-fault cost is the likely cause, but it is not confirmed.
 4. **`cat` is not the disk limit.** The chunked reader beats it by about 2% while also counting messages, so the true ceiling of the SSD is still unknown.
 
