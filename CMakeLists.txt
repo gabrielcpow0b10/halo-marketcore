@@ -21,6 +21,9 @@ target_include_directories(itch_decode_check PRIVATE include)
 add_executable(itch_lifetimes src/itch_lifetimes.cpp)
 target_include_directories(itch_lifetimes PRIVATE include)
 
+add_executable(itch_spikes src/itch_spikes.cpp)
+target_include_directories(itch_spikes PRIVATE include)
+
 option(BUILD_TESTING "Build the unit tests (downloads GoogleTest)" ON)
 if(BUILD_TESTING)
   include(FetchContent)

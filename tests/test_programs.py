@@ -15,7 +15,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "tools")
 import make_sample  # noqa: E402
 
 READERS = ("itch_count", "itch_count_mmap", "itch_count_chunked")
-CHECKERS = ("itch_decode_check", "itch_lifetimes")
+CHECKERS = ("itch_decode_check", "itch_lifetimes", "itch_spikes")
 CHUNK = 8 << 20  # bytes per read() in itch_count_chunked
 
 
@@ -34,6 +34,20 @@ def counts(stdout):
     found = re.findall(r"^(\S)\s+(\d+)$", stdout, re.M)
     total = re.search(r"^total\s+(\d+) messages", stdout, re.M)
     return {kind: int(n) for kind, n in found}, int(total.group(1))
+
+
+def planted_spike():
+    """Lifetimes spread evenly from 5 to 60 ms, plus extra orders at 30.05 ms."""
+    out = []
+    for i in range(40_000):
+        born = make_sample.OPEN + i * 10**6
+        extra = i % 20 == 0
+        died = born + (30_050_000 if extra else 5_000_000 + (i * 7_919_333) % 55_000_000)
+        out.append((born, make_sample.header(b"A", born)
+                    + struct.pack(">QcI8sI", i + 1, b"B", 100, b"SAMPLE  ", 10_000)))
+        out.append((died, make_sample.header(b"D", died) + struct.pack(">Q", i + 1)))
+    out.sort(key=lambda m: m[0])
+    return b"".join(frame(message) for _, message in out)
 
 
 def main():
@@ -71,6 +85,11 @@ def main():
             for program in CHECKERS:
                 p = run(directory, program, path)
                 check(p.returncode == 0, f"{name}: {program} exited with {p.returncode}: {p.stderr}")
+
+        path.write_bytes(planted_spike())
+        p = run(directory, "itch_spikes", path)
+        peaks = re.findall(r"^\s+([\d.]+) to", p.stdout, re.M)
+        check(peaks == ["30.0"], f"planted spike: itch_spikes found {peaks}")
 
         damaged = {
             "half a length field": good + b"\0",

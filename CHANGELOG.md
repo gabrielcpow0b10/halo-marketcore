@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `itch_spikes` searches for lifetimes that are far more common than their neighbours, and counts the stocks behind each one.
+
 ## 0.1.0 (2026-12-25)
 
 First tagged version.

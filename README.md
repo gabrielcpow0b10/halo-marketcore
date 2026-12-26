@@ -78,24 +78,39 @@ Share of all orders that ended within a given time. Here a replaced order counts
 - **Almost nothing is withdrawn in under 10 µs, but 7.3% is withdrawn in under 100 µs.** The fastest reactions appear between those two limits.
 - **The choice of definition matters little.** If every replace starts a new order, the 2 s figure is 59.31% instead of 58.11%.
 
-**Many lifetimes sit on round numbers.** The histogram is not smooth. It has narrow spikes at or just after times that a person would choose:
+### Hidden timers
 
-| Spike near | Bin | Withdrawn in that bin |
-|---|---|---|
-| 30 ms | 28.2 to 31.6 ms | 2.19% |
-| 500 ms | 501 to 562 ms | 1.71% |
-| 1 s | 1 to 1.12 s | 1.89% |
-| 20 s | 20 to 22.4 s | 2.08% |
-| 6.5 h | 6.22 to 6.98 h | 0.63% |
+The histogram has narrow spikes. To avoid picking them by eye, `itch_spikes` searches every 0.1 ms bin from 5 ms to 30 s for lifetimes that are far more common than their neighbours. It is not told where to look.
 
-These spikes look like timers: programs that withdraw an order after a fixed wait. The last one matches the length of the regular session (9:30 to 16:00), as if orders placed at the open were withdrawn at the close. Both readings are hypotheses; the data shows the times, not the reasons.
+It finds 199 spikes, and **147 of them peak at a whole millisecond; chance alone would give about 40.** The ten largest:
+
+| Peak near | Times the background | Extra orders, % of all | Stocks |
+|---|---|---|---|
+| 30 ms | 102 | 1.69% | 5,037 |
+| 20 s | 4,081 | 1.28% | 4,994 |
+| 50 ms | 76 | 0.61% | 4,320 |
+| 500 ms | 20 | 0.46% | 4,302 |
+| 100 ms | 40 | 0.43% | 4,667 |
+| 1 s | 12 | 0.38% | 5,293 |
+| 300 ms | 95 | 0.28% | 3,802 |
+| 25 ms | 17 | 0.25% | 3,106 |
+| 5 s | 69 | 0.20% | 5,292 |
+| 2 s | 46 | 0.17% | 6,088 |
+
+- **These look like timers:** programs that withdraw an order after a fixed wait. That is a reading of the pattern; the data shows the times, not the reasons.
+- **Each spike is spread over thousands of stocks.** No stock holds more than 6% of any of these ten. This does not tell how many firms are behind them, because one firm can run the same program on every stock.
+- **Not every spike is a round number.** Smaller ones near 2.503 s and 6.025 s have no explanation here.
+
+The histogram also has a spike near 6.5 hours, the length of the regular session (9:30 to 16:00), as if orders placed at the open were withdrawn at the close.
+
+The 20 largest spikes are in `results/spikes_2019-01-30.txt`. A bin counts as a spike if it has more than twice the orders of its surroundings, and at least 10 standard deviations of counting noise above them.
 
 **Limits:** one trading day, so there are no error bars between days yet. All stocks and all hours are pooled. An order that was partly executed and then deleted counts as withdrawn. The data does not say who sent an order or why.
 
 ## Related work
 
 - **Hasbrouck and Saar (2009)** studied 100 Nasdaq stocks on INET and found that over one third of nonmarketable limit orders were cancelled within two seconds. They called them "fleeting orders". Their sample and order types differ from the ones here, so the percentages are not directly comparable. [Journal of Financial Markets 12(2), 143-172](https://econpapers.repec.org/RePEc:eee:finmar:v:12:y:2009:i:2:p:143-172)
-- **Prix, Loistl and Huetl (2007)** found peaks in the lifetimes of cancelled Xetra orders at 1, 2, 30 and 60 seconds, among others. Lifetimes at round times are therefore a known pattern. The spikes above show it in one day of Nasdaq data with nanosecond timestamps, including times below one second. [European Journal of Finance 13(8), 717-739](https://doi.org/10.1080/13518470701705538)
+- **Prix, Loistl and Huetl (2007)** found peaks in the lifetimes of cancelled Xetra orders at 1, 2, 30 and 60 seconds, among others. Lifetimes at round times are therefore a known pattern. The search above finds it in one day of Nasdaq data with nanosecond timestamps, including times below one second. [European Journal of Finance 13(8), 717-739](https://doi.org/10.1080/13518470701705538)
 - **Cheung, Feng, Srinivas and Ramakrishnan (2026)** predict when a passive order fills and whether the fill is adverse, using simulated orders that are never cancelled. The next question here is about real orders that were cancelled: what did cancelling save them? [arXiv:2612.12087](https://arxiv.org/abs/2612.12087)
 
 ## Quick start
@@ -136,6 +151,7 @@ gunzip -k data/01302019.NASDAQ_ITCH50.gz
 ./build/itch_count_chunked data/01302019.NASDAQ_ITCH50
 ./build/itch_show_adds data/01302019.NASDAQ_ITCH50 AAPL
 ./build/itch_lifetimes data/01302019.NASDAQ_ITCH50 results/lifetimes_2019-01-30.csv
+./build/itch_spikes data/01302019.NASDAQ_ITCH50 > results/spikes_2019-01-30.txt
 python3 plots/plot_lifetimes.py results/lifetimes_2019-01-30.csv results/lifetimes_2019-01-30.png  # needs matplotlib
 python3 bench/run_bench.py data/01302019.NASDAQ_ITCH50
 ctest --test-dir build
@@ -146,6 +162,7 @@ ctest --test-dir build
 - [x] Benchmark harness: N runs per configuration, mean with 95% confidence interval, randomized run order
 - [x] Decoders for all order messages (A, F, E, C, X, D, U)
 - [x] Order lifetime tracker
+- [x] Search for lifetimes that are too common to be chance
 - [ ] Full order book
 - [x] Unit tests (GoogleTest), and a test that runs every reader on valid and damaged files
 - [x] Continuous integration: Linux and macOS, GCC and Clang, address and undefined-behavior sanitizers
