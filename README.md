@@ -82,6 +82,12 @@ Share of all orders that ended within a given time. Here a replaced order counts
 
 The histogram has narrow spikes. To avoid picking them by eye, `itch_spikes` searches every 0.1 ms bin from 5 ms to 30 s for lifetimes that are far more common than their neighbours. It is not told where to look.
 
+![Order lifetimes drawn as an emission spectrum](results/spectrum_2019-01-30.png)
+
+The 20 largest spikes, drawn like the light of an atom. Position is the lifetime, from
+10 ms to 20 s on a log scale. Brighter lines stand out more from their surroundings, and
+color only follows position.
+
 It finds 199 spikes, and **147 of them peak at a whole millisecond; chance alone would give about 40.** The ten largest:
 
 | Peak near | Times the background | Extra orders, % of all | Stocks |
@@ -152,6 +158,7 @@ gunzip -k data/01302019.NASDAQ_ITCH50.gz
 ./build/itch_show_adds data/01302019.NASDAQ_ITCH50 AAPL
 ./build/itch_lifetimes data/01302019.NASDAQ_ITCH50 results/lifetimes_2019-01-30.csv
 ./build/itch_spikes data/01302019.NASDAQ_ITCH50 > results/spikes_2019-01-30.txt
+python3 plots/plot_spectrum.py results/spikes_2019-01-30.txt results/lifetimes_2019-01-30.csv results/spectrum_2019-01-30.png  # needs matplotlib
 python3 plots/plot_lifetimes.py results/lifetimes_2019-01-30.csv results/lifetimes_2019-01-30.png  # needs matplotlib
 python3 bench/run_bench.py data/01302019.NASDAQ_ITCH50
 ctest --test-dir build
