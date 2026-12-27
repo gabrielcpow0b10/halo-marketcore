@@ -7,7 +7,15 @@ A C++20 engine for NASDAQ TotalView-ITCH 5.0 market data, built around two ideas
 - **Every performance number carries error bars.** Claims come from repeated, controlled runs, not single measurements.
 - **Every run is reproducible.** The goal is deterministic replay, where the same input always produces the same state.
 
-**Status:** early stage. The current code decodes every order message of a full trading day and follows each order from birth to death; the order book comes next.
+**Status:** in active development. The engine decodes every order message of a full trading day, rebuilds the order book of every stock, and places simulated orders in the real queue. Four days are measured so far, from 2019 to 2026. Next: trading costs, per-event latency and a live test with paper money.
+
+| Question | Short answer |
+|---|---|
+| [How fast can a full day be read?](#first-experiment-how-fast-can-we-read-a-full-trading-day) | 368 million messages in 3.26 ± 0.01 s, 4.1 times faster than one read per message |
+| [How long do orders live?](#second-experiment-how-long-do-orders-live) | Many end at round times such as 100 ms and 1 s, as if a timer had withdrawn them |
+| [Is the rebuilt book right?](#third-experiment-is-the-order-book-right) | All 7,998,757 executions checked on one day took place at the best price in the book |
+| [What happens after a passive order fills?](#fourth-experiment-what-happens-after-a-passive-order-fills) | 65 to 70% of the fills are followed by a worse price 10 s later |
+| [What is reacting faster worth?](#what-is-reacting-faster-worth) | Leaving within 10 µs of a warning helps on all four days; after 1 ms almost nothing is left |
 
 ## First experiment: how fast can we read a full trading day?
 
@@ -111,41 +119,91 @@ The histogram also has a spike near 6.5 hours, the length of the regular session
 
 The 20 largest spikes are in `results/spikes_2019-01-30.txt`. A bin counts as a spike if it has more than twice the orders of its surroundings, and at least 10 standard deviations of counting noise above them.
 
-**Limits:** these numbers are for one trading day; two more days are compared below. All stocks and all hours are pooled. An order that was partly executed and then deleted counts as withdrawn. The data does not say who sent an order or why.
+**Limits:** these numbers are for one trading day; three more days are compared below. All stocks and all hours are pooled. An order that was partly executed and then deleted counts as withdrawn. The data does not say who sent an order or why.
 
 ### Do the timers last?
 
-The same search on two more days, one six months later and one almost seven years later:
+The same search on three more days, six months, almost seven years and more than seven years later. The picture shows the first three:
 
 ![Spectra of three trading days](results/spectra_3_days.png)
 
 Here brightness is the share of the day's orders in each spike, on the same scale for all three days. The ten largest spikes of January 2019, as extra orders in % of all orders of the day:
 
-| Peak near | 2019-01-30 | 2019-07-30 | 2025-12-09 |
-|---|---|---|---|
-| 30 ms | 1.69% | 1.72% | not in the top 20 |
-| 20 s | 1.28% | 1.74% | 0.03% |
-| 50 ms | 0.61% | 0.27% | 0.51% |
-| 500 ms | 0.46% | 0.95% | 0.06% |
-| 100 ms | 0.43% | 0.20% | 0.65% |
-| 1 s | 0.38% | 0.35% | 0.34% |
-| 300 ms | 0.28% | 0.12% | not in the top 20 |
-| 25 ms | 0.25% | not in the top 20 | not in the top 20 |
-| 5 s | 0.20% | 0.19% | 0.11% |
-| 2 s | 0.17% | 0.22% | 0.03% |
+| Peak near | 2019-01-30 | 2019-07-30 | 2025-12-09 | 2026-06-12 |
+|---|---|---|---|---|
+| 30 ms | 1.69% | 1.72% | not in the top 20 | not in the top 20 |
+| 20 s | 1.28% | 1.74% | 0.03% | 0.02% |
+| 50 ms | 0.61% | 0.27% | 0.51% | 0.47% |
+| 500 ms | 0.46% | 0.95% | 0.06% | 0.02% |
+| 100 ms | 0.43% | 0.20% | 0.65% | 0.35% |
+| 1 s | 0.38% | 0.35% | 0.34% | 0.16% |
+| 300 ms | 0.28% | 0.12% | not in the top 20 | not in the top 20 |
+| 25 ms | 0.25% | not in the top 20 | not in the top 20 | not in the top 20 |
+| 5 s | 0.20% | 0.19% | 0.11% | 0.08% |
+| 2 s | 0.17% | 0.22% | 0.03% | 0.04% |
+| **All 20 largest** | **6.6%** | **7.5%** | **3.4%** | **1.9%** |
 
-- **Most of the times stayed.** The rule was fixed before looking: a spike counts as kept if it is among the 20 largest of the other day, within 0.3 ms. Eight of the ten were kept in July 2019 and seven in December 2025. In July the 500 ms spike peaked at 500.5 ms, just outside the rule.
-- **The two largest faded.** In 2019 the spikes at 30 ms and 20 s each held more than 1% of all orders. In December 2025 the one at 20 s held 0.03%, and the one at 30 ms was no longer among the 20 largest.
-- **The odd ones moved a little, then left the list.** The spikes near 2.503 s and 6.025 s in January were near 2.502 s and 6.024 s in July, next to a new one near 5.024 s. None of them is among the 20 largest of December 2025.
-- **Fewer round times:** 74% and 72% of the spikes peaked at a whole millisecond in 2019, and 58% in December 2025.
+- **Most of the times stayed.** The rule was fixed before looking: a spike counts as kept if it is among the 20 largest of the other day, within 0.3 ms. Eight of the ten were kept in July 2019, seven in December 2025 and the same seven in June 2026. In July the 500 ms spike peaked at 500.5 ms, just outside the rule.
+- **The two largest faded.** In 2019 the spikes at 30 ms and 20 s each held more than 1% of all orders. On the two later days the one at 20 s held 0.03% or less, and the one at 30 ms was no longer among the 20 largest.
+- **The odd ones moved a little, then left the list.** The spikes near 2.503 s and 6.025 s in January were near 2.502 s and 6.024 s in July, next to a new one near 5.024 s. None of them is among the 20 largest of the two later days.
+- **Timers hold a smaller share of the orders.** The 20 largest spikes together held 6.6% and 7.5% of all orders on the two days of 2019, and 3.4% and 1.9% on the later two.
 
-Three days can show that the pattern changed, but not when or why. Not every spike is spread evenly either: three funds hold 63% of the one near 10.4 ms in July.
+June 12, 2026 was not an ordinary day: it was the [first day of trading of SpaceX](https://www.npr.org/2026/06/12/nx-s1-5855004/stock-ai-spacex-ipo-elon-musk), with 456 million orders against 216 million in December 2025. Four days can show that the pattern changed, but not when or why. Not every spike is spread evenly either: three funds hold 63% of the one near 10.4 ms in July.
+
+## Third experiment: is the order book right?
+
+`itch_book` rebuilds the book of every stock and checks each execution of the regular session against price-time priority. On 2019-01-30:
+
+| Check | Result |
+|---|---|
+| Executions at the best price in the book | 7,998,757 of 7,998,757 |
+| Executions of the first order in line | 7,991,725 (99.91%) |
+| Events that left a stock's book locked or crossed | 655 of 350,857,848 |
+| Bad references, or orders left at the end | 0 |
+
+The other 7,032 executions, at the best price but not of the first order in line, have no explanation here yet. Executions at a price different from the order's own (type C) are not checked.
+
+## Fourth experiment: what happens after a passive order fills?
+
+`itch_fills` and `itch_withdraw` place imaginary orders at the back of the real queue, one to buy and one to sell, in stocks whose spread is one cent. Each waits up to one minute. If it fills, the price paid is compared with the middle price 10 seconds later.
+
+| Day | Orders | Filled | Followed by a worse price | After the fill, cents per share |
+|---|---|---|---|---|
+| 2019-01-30 | 866,540 | 29.6% | 69.5% | -0.512 ± 0.011 |
+| 2019-07-30 | 1,070,340 | 26.0% | 69.9% | -0.506 ± 0.010 |
+| 2025-12-09 | 1,386,618 | 23.3% | 69.1% | -0.412 ± 0.007 |
+| 2026-06-12 | 1,269,878 | 28.6% | 65.3% | -0.341 ± 0.008 |
+
+This is adverse selection: an order to buy fills most easily when the price is about to fall. A fill is counted only when somebody behind the order was served, which misses some. Counting every doubtful case as a fill moves the 69 to 70% of the first three days to about 68%.
+
+### What is reacting faster worth?
+
+Can an order see it coming and leave? The warning tested here: 25% of the shares in front were executed within 0.1 s. The rule is the same everywhere and only the time to get out changes. Cents saved per share, against staying:
+
+| Time to get out | 2019-01-30 | 2019-07-30 | 2025-12-09 | 2026-06-12 |
+|---|---|---|---|---|
+| 1 µs | 0.071 ± 0.006 | 0.076 ± 0.006 | 0.035 ± 0.004 | 0.046 ± 0.003 |
+| 10 µs | 0.068 ± 0.006 | 0.073 ± 0.006 | 0.031 ± 0.004 | 0.043 ± 0.003 |
+| 30 µs | 0.058 ± 0.005 | 0.057 ± 0.005 | 0.024 ± 0.003 | 0.031 ± 0.003 |
+| 100 µs | 0.031 ± 0.004 | 0.030 ± 0.005 | 0.018 ± 0.003 | 0.018 ± 0.002 |
+| 300 µs | 0.018 ± 0.004 | 0.023 ± 0.004 | 0.010 ± 0.003 | 0.012 ± 0.002 |
+| 1 ms | 0.000 ± 0.003 | 0.007 ± 0.003 | -0.001 ± 0.002 | 0.003 ± 0.001 |
+
+![Cents saved against the time to get out of the line](results/reaction_time.png)
+
+- **The warning is worth something only to a fast reader.** At 300 µs about a quarter of the benefit is left, and at 1 ms almost none.
+- **It makes the loss smaller, not positive.** Every rule tested still loses money on average, before any fee or rebate.
+- **The first idea failed.** Leaving when the orders in front are withdrawn does worse than staying, on all four days.
+
+The rule was chosen on 2019-01-30. For the last day, [five predictions](results/prediction_2026-06-12.md) were committed before the run: four held and one missed by 0.7 points.
+
+**Limits:** the imaginary orders are assumed to be small and to change nobody's behavior. Only spreads of one cent are covered, and 10 seconds is a choice. Fees and rebates are not included. The time to get out is counted from the exchange's timestamp, so in practice it has to include the network in both directions. Intervals treat each stock as one unit and describe one day; days differ by more. The results do not show that anybody had better information: a price can also move because the queue ran out.
 
 ## Related work
 
 - **Hasbrouck and Saar (2009)** studied 100 Nasdaq stocks on INET and found that over one third of nonmarketable limit orders were cancelled within two seconds. They called them "fleeting orders". Their sample and order types differ from the ones here, so the percentages are not directly comparable. [Journal of Financial Markets 12(2), 143-172](https://econpapers.repec.org/RePEc:eee:finmar:v:12:y:2009:i:2:p:143-172)
 - **Prix, Loistl and Huetl (2007)** found peaks in the lifetimes of cancelled Xetra orders at 1, 2, 30 and 60 seconds, among others. Lifetimes at round times are therefore a known pattern. The search above finds it in one day of Nasdaq data with nanosecond timestamps, including times below one second. [European Journal of Finance 13(8), 717-739](https://doi.org/10.1080/13518470701705538)
-- **Cheung, Feng, Srinivas and Ramakrishnan (2026)** predict when a passive order fills and whether the fill is adverse, using simulated orders that are never cancelled. The next question here is about real orders that were cancelled: what did cancelling save them? [arXiv:2612.12087](https://arxiv.org/abs/2612.12087)
+- **Cheung, Feng, Srinivas and Ramakrishnan (2026)** predict when a passive order fills and whether the fill is adverse, using simulated orders that are never cancelled. The simulated orders here can leave the queue, and the question is what leaving earlier saves. [arXiv:2612.12087](https://arxiv.org/abs/2612.12087)
 
 ## Quick start
 
@@ -188,10 +246,10 @@ gunzip -k data/01302019.NASDAQ_ITCH50.gz
 ./build/itch_spikes data/01302019.NASDAQ_ITCH50 > results/spikes_2019-01-30.txt
 ./build/itch_book data/01302019.NASDAQ_ITCH50 AAPL
 ./build/itch_fills data/01302019.NASDAQ_ITCH50
-./build/itch_withdraw data/01302019.NASDAQ_ITCH50
+./build/itch_withdraw data/01302019.NASDAQ_ITCH50 > results/withdraw_2019-01-30.txt
 python3 plots/plot_spectrum.py results/spikes_2019-01-30.txt results/lifetimes_2019-01-30.csv results/spectrum_2019-01-30.png  # needs matplotlib
 python3 plots/plot_spectra.py results/spectra_3_days.png "January 2019=results/spikes_2019-01-30.txt" "July 2019=results/spikes_2019-07-30.txt" "December 2025=results/spikes_2025-12-09.txt"
-python3 plots/plot_reaction.py results/reaction_time.png "January 2019=results/withdraw_2019-01-30.txt" "July 2019=results/withdraw_2019-07-30.txt" "December 2025=results/withdraw_2025-12-09.txt"
+python3 plots/plot_reaction.py results/reaction_time.png "January 2019=results/withdraw_2019-01-30.txt" "July 2019=results/withdraw_2019-07-30.txt" "December 2025=results/withdraw_2025-12-09.txt" "June 2026=results/withdraw_2026-06-12.txt"
 python3 plots/plot_lifetimes.py results/lifetimes_2019-01-30.csv results/lifetimes_2019-01-30.png  # needs matplotlib
 python3 bench/run_bench.py data/01302019.NASDAQ_ITCH50
 ctest --test-dir build
@@ -203,7 +261,10 @@ ctest --test-dir build
 - [x] Decoders for all order messages (A, F, E, C, X, D, U)
 - [x] Order lifetime tracker
 - [x] Search for lifetimes that are too common to be chance
-- [ ] Full order book
+- [x] Full order book, checked against every execution
+- [x] Simulated passive orders, and rules for leaving the queue
+- [ ] Fees and rebates, and a combined model tested on days that did not choose it
+- [ ] Live test with paper money and a public scoreboard
 - [x] Unit tests (GoogleTest), and a test that runs every reader on valid and damaged files
 - [x] Continuous integration: Linux and macOS, GCC and Clang, address and undefined-behavior sanitizers
 - [ ] Deterministic replay with SHA-256 state hashes

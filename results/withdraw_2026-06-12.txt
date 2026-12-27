@@ -1,0 +1,29 @@
+1269878 imaginary orders at the best price, spread of one cent, up to one minute in line.
+after fill: middle price 10 s after the fill against the price paid, cents per share,
+            with a 95% interval that treats each stock as one unit
+saved: after fill compared with staying the whole minute, same kind of interval
+in front left: that share of the line in front was withdrawn, not executed
+eaten: that share of the line in front was executed within that time;
+       the order is out 1 ms later unless the name says otherwise
+
+rule                      filled  regretted      after fill               saved      
+stays the whole minute     28.6%      65.3%      -0.341 +/- 0.008    +0.000 +/- 0.000
+timer, 0.1 s                0.5%      55.7%      -0.220 +/- 0.069    +0.121 +/- 0.069
+timer, 1 s                  2.7%      57.2%      -0.268 +/- 0.025    +0.073 +/- 0.023
+timer, 5 s                  8.1%      60.1%      -0.304 +/- 0.013    +0.036 +/- 0.009
+timer, 20 s                17.6%      63.0%      -0.327 +/- 0.009    +0.014 +/- 0.004
+25% in front left           9.7%      69.2%      -0.420 +/- 0.010    -0.080 +/- 0.008
+50% in front left          12.1%      69.4%      -0.408 +/- 0.009    -0.067 +/- 0.007
+75% in front left          15.1%      69.1%      -0.393 +/- 0.009    -0.052 +/- 0.006
+50% left, 10 ms late       13.1%      68.8%      -0.394 +/- 0.009    -0.053 +/- 0.006
+50% left, 100 ms late      14.3%      68.0%      -0.383 +/- 0.009    -0.042 +/- 0.006
+25% eaten in 0.1 s         27.3%      65.4%      -0.338 +/- 0.008    +0.003 +/- 0.001
+50% eaten in 0.1 s         27.7%      65.4%      -0.338 +/- 0.008    +0.003 +/- 0.001
+25% eaten in 1 s           27.3%      65.4%      -0.338 +/- 0.008    +0.003 +/- 0.001
+50% eaten in 1 s           27.7%      65.4%      -0.338 +/- 0.008    +0.003 +/- 0.001
+50% eaten, any speed       27.7%      65.4%      -0.338 +/- 0.008    +0.003 +/- 0.001
+25% in 0.1 s, 1 us         20.9%      62.7%      -0.295 +/- 0.008    +0.046 +/- 0.003
+25% in 0.1 s, 10 us        21.2%      62.9%      -0.298 +/- 0.008    +0.043 +/- 0.003
+25% in 0.1 s, 30 us        23.0%      63.4%      -0.310 +/- 0.008    +0.031 +/- 0.003
+25% in 0.1 s, 100 us       24.5%      64.4%      -0.322 +/- 0.008    +0.018 +/- 0.002
+25% in 0.1 s, 300 us       25.5%      64.8%      -0.329 +/- 0.008    +0.012 +/- 0.002

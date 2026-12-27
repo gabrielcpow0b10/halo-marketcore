@@ -15,7 +15,7 @@ import matplotlib.pyplot as plt
 
 RULES = {1: "25% in 0.1 s, 1 us", 10: "25% in 0.1 s, 10 us", 30: "25% in 0.1 s, 30 us",
          100: "25% in 0.1 s, 100 us", 300: "25% in 0.1 s, 300 us", 1000: "25% eaten in 0.1 s"}
-STYLES = [("#0072B2", "o"), ("#D55E00", "s"), ("#009E73", "^")]
+STYLES = [("#0072B2", "o"), ("#D55E00", "s"), ("#009E73", "^"), ("#7A5195", "D")]
 INK, MUTED = "#1b2430", "#5a6675"
 
 
