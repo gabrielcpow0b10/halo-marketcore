@@ -102,6 +102,33 @@ TEST_F(QueueProbe, LeavesAfterTheOnesInFront) {
     }
 }
 
+TEST_F(QueueProbe, LeavesWhenTheLineIsEatenFast) {
+    // Behind 350 shares. Leaves 5 after half of them, 175, is executed within 20.
+    itch::QueueProbes::Plan plan{1061, 1062, 100, 10, 100};
+    plan.eaten = 50;
+    plan.window = 20;
+    plan.delay = 5;
+    struct Case { std::uint64_t second; std::uint32_t shares; std::uint64_t hit; bool filled; };
+    for (const Case c : {Case{1089, 75, 1094, false}, Case{1089, 75, 1093, true},  // inside the window
+                         Case{1090, 75, 1099, true},                               // the first one is too old
+                         Case{1089, 74, 1099, true}}) {                            // one share short
+        itch::Market m;
+        m.add({0, 1, 1, 'B', 300, "TEST", kBid});
+        m.add({0, 2, 2, 'S', 500, "TEST", kAsk});
+        m.add({0, 3, 3, 'B', 50, "TEST", kBid});
+        itch::QueueProbes probe{plan};
+        std::vector<itch::ProbeResult> seen;
+        const auto keep = [&seen](const itch::ProbeResult& r) { seen.push_back(r); };
+        probe.advance(1061, 0, m, keep);
+        probe.on_execution(1070, *m.execute({1070, 1, 100}), m);
+        probe.on_execution(c.second, *m.execute({c.second, 1, c.shares}), m);
+        probe.on_hidden_trade(c.hit, 0, kBid);
+        probe.advance(1200, 0, m, keep);
+        ASSERT_EQ(seen.size(), 2u);
+        EXPECT_EQ(seen[0].filled || seen[1].filled, c.filled);
+    }
+}
+
 TEST_F(QueueProbe, TimerLeavesWithoutLooking) {
     itch::QueueProbes::Plan plan{1061, 1062, 100, 10, 100};
     plan.timer = 20;

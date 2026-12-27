@@ -1,17 +1,29 @@
 1386618 imaginary orders at the best price, spread of one cent, up to one minute in line.
 after fill: middle price 10 s after the fill against the price paid, cents per share,
             with a 95% interval that treats each stock as one unit
-in front left: that share of the line in front was withdrawn, not executed;
-               the order is out 1 ms later unless the name says otherwise
+saved: after fill compared with staying the whole minute, same kind of interval
+in front left: that share of the line in front was withdrawn, not executed
+eaten: that share of the line in front was executed within that time;
+       the order is out 1 ms later unless the name says otherwise
 
-rule                         filled    regretted    after fill
-stays the whole minute        23.3%        69.1%        -0.412  +/- 0.007
-timer, 0.1 s                   0.2%        59.7%        -0.317  +/- 0.098
-timer, 1 s                     1.5%        61.1%        -0.357  +/- 0.031
-timer, 5 s                     5.2%        63.8%        -0.396  +/- 0.016
-timer, 20 s                   13.0%        66.8%        -0.408  +/- 0.009
-25% in front left             10.0%        69.3%        -0.460  +/- 0.010
-50% in front left             11.9%        69.8%        -0.452  +/- 0.009
-75% in front left             14.2%        70.0%        -0.441  +/- 0.008
-50% left, 10 ms late          12.7%        69.6%        -0.445  +/- 0.009
-50% left, 100 ms late         13.3%        69.4%        -0.439  +/- 0.009
+rule                      filled  regretted      after fill               saved      
+stays the whole minute     23.3%      69.1%      -0.412 +/- 0.007    +0.000 +/- 0.000
+timer, 0.1 s                0.2%      59.7%      -0.317 +/- 0.098    +0.095 +/- 0.097
+timer, 1 s                  1.5%      61.1%      -0.357 +/- 0.031    +0.056 +/- 0.029
+timer, 5 s                  5.2%      63.8%      -0.396 +/- 0.016    +0.016 +/- 0.012
+timer, 20 s                13.0%      66.8%      -0.408 +/- 0.009    +0.005 +/- 0.004
+25% in front left          10.0%      69.3%      -0.460 +/- 0.010    -0.047 +/- 0.007
+50% in front left          11.9%      69.8%      -0.452 +/- 0.009    -0.040 +/- 0.006
+75% in front left          14.2%      70.0%      -0.441 +/- 0.008    -0.029 +/- 0.005
+50% left, 10 ms late       12.7%      69.6%      -0.445 +/- 0.009    -0.032 +/- 0.005
+50% left, 100 ms late      13.3%      69.4%      -0.439 +/- 0.009    -0.026 +/- 0.005
+25% eaten in 0.1 s         22.2%      69.5%      -0.413 +/- 0.007    -0.001 +/- 0.002
+50% eaten in 0.1 s         22.5%      69.4%      -0.412 +/- 0.007    +0.001 +/- 0.002
+25% eaten in 1 s           22.2%      69.5%      -0.413 +/- 0.007    -0.001 +/- 0.002
+50% eaten in 1 s           22.5%      69.4%      -0.412 +/- 0.007    +0.001 +/- 0.002
+50% eaten, any speed       22.5%      69.4%      -0.412 +/- 0.007    +0.000 +/- 0.002
+25% in 0.1 s, 1 us         15.6%      67.7%      -0.378 +/- 0.008    +0.035 +/- 0.004
+25% in 0.1 s, 10 us        15.9%      67.9%      -0.381 +/- 0.008    +0.031 +/- 0.004
+25% in 0.1 s, 30 us        17.7%      67.8%      -0.388 +/- 0.007    +0.024 +/- 0.003
+25% in 0.1 s, 100 us       19.0%      68.3%      -0.394 +/- 0.007    +0.018 +/- 0.003
+25% in 0.1 s, 300 us       20.2%      69.0%      -0.403 +/- 0.007    +0.010 +/- 0.003

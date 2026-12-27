@@ -6,7 +6,7 @@
 - Spikes of 2019-07-30 and 2025-12-09, compared with 2019-01-30.
 - `itch_book` rebuilds the order book of every stock and checks every execution against price-time priority.
 - `itch_fills` places imaginary orders in the real line and measures how often they fill, and what the price does next.
-- `itch_withdraw` compares rules for leaving the line: a plain timer against watching the orders in front.
+- `itch_withdraw` compares rules for leaving the line: a plain timer against watching the orders in front leave or be bought.
 
 ## 0.1.0 (2026-12-25)
 

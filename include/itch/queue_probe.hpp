@@ -32,10 +32,12 @@ public:
         std::uint64_t after;           // when to judge a fill
         std::int64_t spread;           // place only when the spread is exactly this
         bool generous = false;         // also filled when the line in front runs out
-        // Two ways to withdraw early. Zero means never.
+        // Three ways to withdraw early. Zero means never.
         std::uint64_t timer = 0;       // after this long, whatever happens
         std::uint32_t leavers = 0;     // when this % of the shares in front was withdrawn
         std::uint64_t delay = 0;       // from seeing that to being out of the line
+        std::uint32_t eaten = 0;       // when this % of the shares in front was executed
+        std::uint64_t window = 0;      // within this long
     };
 
     explicit QueueProbes(const Plan& plan) : plan_(plan), stocks_(1 << 16) {
@@ -76,6 +78,7 @@ public:
         const bool behind = x.price == p.price && x.arrival > p.arrival;
         const bool ran_out = plan_.generous && x.price == p.price && !anybody_ahead(p, market.book(x.locate));
         if (worse || behind || ran_out) { fill(p, now); }
+        if (x.price == p.price && !behind) { count_eaten(p, now, x.shares); }
     }
     // A new order that would have met the imaginary one.
     void on_add(std::uint64_t now, std::uint16_t locate, bool buy, std::uint32_t price) {
@@ -101,6 +104,7 @@ public:
 private:
     static constexpr std::uint64_t kNever = std::numeric_limits<std::uint64_t>::max();
     enum class State : std::uint8_t { None, Waiting, Filled };
+    struct Trade { std::uint64_t time; std::uint32_t shares; };
     struct Probe {
         State state = State::None;
         bool buy = false;
@@ -109,6 +113,9 @@ private:
         std::int64_t middle = 0;
         std::uint64_t gone = 0;         // shares in front that were withdrawn
         std::uint64_t leaves = kNever;  // from this time on it cannot be filled
+        std::vector<Trade> trades{};    // executions in front, if the plan looks at them
+        std::size_t oldest = 0;         // the first of them inside the window
+        std::uint64_t eaten = 0;        // shares executed inside the window
     };
     struct Stock {
         std::array<Probe, 2> probes;  // [0] sells, [1] buys
@@ -129,8 +136,15 @@ private:
         const std::uint64_t leaves = plan_.timer == 0 ? kNever : s.next + plan_.timer;
         const auto& [bid, buyers] = *b.bids.begin();
         const auto& [ask, sellers] = *b.asks.begin();
-        s.probes[1] = {State::Waiting, true, bid, arrivals, s.next, 0, buyers.shares, sellers.shares, middle(b), 0, leaves};
-        s.probes[0] = {State::Waiting, false, ask, arrivals, s.next, 0, sellers.shares, buyers.shares, middle(b), 0, leaves};
+        s.probes[1] = {State::Waiting, true, bid, arrivals, s.next, 0, buyers.shares, sellers.shares, middle(b), 0, leaves, {}, 0, 0};
+        s.probes[0] = {State::Waiting, false, ask, arrivals, s.next, 0, sellers.shares, buyers.shares, middle(b), 0, leaves, {}, 0, 0};
+    }
+    void count_eaten(Probe& p, std::uint64_t now, std::uint32_t shares) const {
+        if (plan_.eaten == 0 || p.state != State::Waiting || p.leaves != kNever) { return; }
+        p.trades.push_back({now, shares});
+        p.eaten += shares;
+        for (; p.trades[p.oldest].time + plan_.window <= now; ++p.oldest) { p.eaten -= p.trades[p.oldest].shares; }
+        if (p.eaten * 100 >= p.ahead * plan_.eaten) { p.leaves = now + plan_.delay; }
     }
     static void fill(Probe& p, std::uint64_t now) {
         if (p.state == State::Waiting && now < p.leaves) { p.state = State::Filled; p.filled = now; }

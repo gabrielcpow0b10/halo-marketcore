@@ -46,6 +46,7 @@ struct Execution {
     std::uint64_t arrival;
     bool best_price;     // no better price was waiting on its side
     bool first_in_line;  // no earlier order was waiting at its price
+    std::uint32_t shares;
 };
 
 class Market {
@@ -71,7 +72,8 @@ public:
         const RestingOrder& o = it->second;
         const Book& b = books_[o.locate];
         const std::uint32_t best = o.buy ? b.bids.begin()->first : b.asks.begin()->first;
-        const Execution result{o.locate, o.buy, o.price, o.arrival, o.price == best, o.ahead == nullptr};
+        const Execution result{o.locate, o.buy, o.price, o.arrival, o.price == best, o.ahead == nullptr,
+                               e.shares};
         take(it, e.shares);
         return result;
     }
