@@ -15,7 +15,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "tools")
 import make_sample  # noqa: E402
 
 READERS = ("itch_count", "itch_count_mmap", "itch_count_chunked")
-CHECKERS = ("itch_decode_check", "itch_lifetimes", "itch_spikes", "itch_book", "itch_fills")
+CHECKERS = ("itch_decode_check", "itch_lifetimes", "itch_spikes", "itch_book", "itch_fills", "itch_withdraw")
 CHUNK = 8 << 20  # bytes per read() in itch_count_chunked
 
 

@@ -71,6 +71,52 @@ TEST_F(QueueProbe, GenerousRuleFillsWhenTheLineInFrontRunsOut) {
     EXPECT_EQ(generous_seen[0].ahead, 350u);
 }
 
+TEST_F(QueueProbe, LeavesAfterTheOnesInFront) {
+    // Behind 350 shares. Half is 175, and it needs 5 to get out.
+    itch::QueueProbes::Plan plan{1061, 1062, 100, 10, 100};
+    plan.leavers = 50;
+    plan.delay = 5;
+    for (const bool in_time : {true, false}) {
+        itch::Market m;
+        m.add({0, 1, 1, 'B', 300, "TEST", kBid});
+        m.add({0, 2, 2, 'S', 500, "TEST", kAsk});
+        m.add({0, 3, 3, 'B', 50, "TEST", kBid});
+        itch::QueueProbes probe{plan};
+        std::vector<itch::ProbeResult> seen;
+        const auto keep = [&seen](const itch::ProbeResult& r) { seen.push_back(r); };
+        probe.advance(1061, 0, m, keep);
+        m.add({0, 1062, 4, 'B', 10, "TEST", kBid});
+        m.add({0, 1062, 5, 'B', 90, "TEST", kBid - 100});
+        probe.on_withdrawal(1063, *m.order(4), 10);   // behind: means nothing
+        probe.on_withdrawal(1063, *m.order(5), 90);   // another price: nothing
+        probe.on_withdrawal(1064, *m.order(1), 170);  // not yet half
+        m.cancel({1064, 1, 170});
+        probe.on_withdrawal(1070, *m.order(1), 130);  // over half: out at 1075
+        m.remove({1070, 1});
+        const std::uint64_t t = in_time ? 1075 : 1074;
+        probe.on_hidden_trade(t, 0, kBid);
+        probe.advance(1200, 0, m, keep);
+        ASSERT_EQ(seen.size(), 2u);
+        EXPECT_FALSE(seen[0].filled);
+        EXPECT_EQ(seen[1].filled, !in_time);
+    }
+}
+
+TEST_F(QueueProbe, TimerLeavesWithoutLooking) {
+    itch::QueueProbes::Plan plan{1061, 1062, 100, 10, 100};
+    plan.timer = 20;
+    itch::QueueProbes probe{plan};
+    std::vector<itch::ProbeResult> seen;
+    const auto keep = [&seen](const itch::ProbeResult& r) { seen.push_back(r); };
+    probe.advance(1061, 0, market, keep);
+    probe.on_hidden_trade(1080, 0, kBid);  // one before the timer
+    probe.on_hidden_trade(1081, 0, kAsk);  // too late
+    probe.advance(1200, 0, market, keep);
+    ASSERT_EQ(seen.size(), 2u);
+    EXPECT_FALSE(seen[0].filled);
+    EXPECT_TRUE(seen[1].filled);
+}
+
 TEST_F(QueueProbe, FilledWhenSomebodyBehindIsServed) {
     remove(1065, 1);
     execute(1070, 3, 10);

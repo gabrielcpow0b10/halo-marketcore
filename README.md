@@ -188,6 +188,7 @@ gunzip -k data/01302019.NASDAQ_ITCH50.gz
 ./build/itch_spikes data/01302019.NASDAQ_ITCH50 > results/spikes_2019-01-30.txt
 ./build/itch_book data/01302019.NASDAQ_ITCH50 AAPL
 ./build/itch_fills data/01302019.NASDAQ_ITCH50
+./build/itch_withdraw data/01302019.NASDAQ_ITCH50
 python3 plots/plot_spectrum.py results/spikes_2019-01-30.txt results/lifetimes_2019-01-30.csv results/spectrum_2019-01-30.png  # needs matplotlib
 python3 plots/plot_spectra.py results/spectra_3_days.png "January 2019=results/spikes_2019-01-30.txt" "July 2019=results/spikes_2019-07-30.txt" "December 2025=results/spikes_2025-12-09.txt"
 python3 plots/plot_lifetimes.py results/lifetimes_2019-01-30.csv results/lifetimes_2019-01-30.png  # needs matplotlib

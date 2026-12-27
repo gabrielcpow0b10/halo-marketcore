@@ -1,0 +1,17 @@
+1070340 imaginary orders at the best price, spread of one cent, up to one minute in line.
+after fill: middle price 10 s after the fill against the price paid, cents per share,
+            with a 95% interval that treats each stock as one unit
+in front left: that share of the line in front was withdrawn, not executed;
+               the order is out 1 ms later unless the name says otherwise
+
+rule                         filled    regretted    after fill
+stays the whole minute        26.0%        69.9%        -0.506  +/- 0.010
+timer, 0.1 s                   0.1%        66.1%        -0.513  +/- 0.079
+timer, 1 s                     1.2%        65.8%        -0.497  +/- 0.031
+timer, 5 s                     5.0%        67.6%        -0.517  +/- 0.018
+timer, 20 s                   14.0%        69.1%        -0.511  +/- 0.012
+25% in front left             11.0%        71.1%        -0.616  +/- 0.014
+50% in front left             13.6%        71.4%        -0.593  +/- 0.013
+75% in front left             17.0%        71.1%        -0.561  +/- 0.012
+50% left, 10 ms late          14.6%        71.1%        -0.576  +/- 0.012
+50% left, 100 ms late         15.1%        71.0%        -0.568  +/- 0.012

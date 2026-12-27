@@ -30,6 +30,9 @@ target_include_directories(itch_book PRIVATE include)
 add_executable(itch_fills src/itch_fills.cpp)
 target_include_directories(itch_fills PRIVATE include)
 
+add_executable(itch_withdraw src/itch_withdraw.cpp)
+target_include_directories(itch_withdraw PRIVATE include)
+
 option(BUILD_TESTING "Build the unit tests (downloads GoogleTest)" ON)
 if(BUILD_TESTING)
   include(FetchContent)

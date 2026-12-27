@@ -9,6 +9,7 @@
 // It is assumed to be small: nobody reacts to it.
 #pragma once
 #include <array>
+#include <limits>
 #include "itch/order_book.hpp"
 
 namespace itch {
@@ -31,6 +32,10 @@ public:
         std::uint64_t after;           // when to judge a fill
         std::int64_t spread;           // place only when the spread is exactly this
         bool generous = false;         // also filled when the line in front runs out
+        // Two ways to withdraw early. Zero means never.
+        std::uint64_t timer = 0;       // after this long, whatever happens
+        std::uint32_t leavers = 0;     // when this % of the shares in front was withdrawn
+        std::uint64_t delay = 0;       // from seeing that to being out of the line
     };
 
     explicit QueueProbes(const Plan& plan) : plan_(plan), stocks_(1 << 16) {
@@ -77,6 +82,15 @@ public:
         Probe& p = stocks_[locate].probes[!buy];
         if (buy ? price >= p.price : price <= p.price) { fill(p, now); }
     }
+    // Some or all shares of a waiting order are withdrawn, not executed. Call
+    // before the market changes it.
+    void on_withdrawal(std::uint64_t now, const RestingOrder& o, std::uint32_t shares) {
+        Probe& p = stocks_[o.locate].probes[o.buy];
+        if (plan_.leavers == 0 || p.state != State::Waiting || p.leaves != kNever) { return; }
+        if (o.price != p.price || o.arrival > p.arrival) { return; }
+        p.gone += shares;
+        if (p.gone * 100 >= p.ahead * plan_.leavers) { p.leaves = now + plan_.delay; }
+    }
     // A trade with a hidden order. Displayed orders go first at the same price.
     void on_hidden_trade(std::uint64_t now, std::uint16_t locate, std::uint32_t price) {
         auto& [sell, buy] = stocks_[locate].probes;
@@ -85,6 +99,7 @@ public:
     }
 
 private:
+    static constexpr std::uint64_t kNever = std::numeric_limits<std::uint64_t>::max();
     enum class State : std::uint8_t { None, Waiting, Filled };
     struct Probe {
         State state = State::None;
@@ -92,6 +107,8 @@ private:
         std::uint32_t price = 0;
         std::uint64_t arrival = 0, placed = 0, filled = 0, ahead = 0, opposite = 0;
         std::int64_t middle = 0;
+        std::uint64_t gone = 0;         // shares in front that were withdrawn
+        std::uint64_t leaves = kNever;  // from this time on it cannot be filled
     };
     struct Stock {
         std::array<Probe, 2> probes;  // [0] sells, [1] buys
@@ -108,14 +125,15 @@ private:
         };
         return p.buy ? waiting(b.bids) : waiting(b.asks);
     }
-    static void place(Stock& s, const Book& b, std::uint64_t arrivals) {
+    void place(Stock& s, const Book& b, std::uint64_t arrivals) const {
+        const std::uint64_t leaves = plan_.timer == 0 ? kNever : s.next + plan_.timer;
         const auto& [bid, buyers] = *b.bids.begin();
         const auto& [ask, sellers] = *b.asks.begin();
-        s.probes[1] = {State::Waiting, true, bid, arrivals, s.next, 0, buyers.shares, sellers.shares, middle(b)};
-        s.probes[0] = {State::Waiting, false, ask, arrivals, s.next, 0, sellers.shares, buyers.shares, middle(b)};
+        s.probes[1] = {State::Waiting, true, bid, arrivals, s.next, 0, buyers.shares, sellers.shares, middle(b), 0, leaves};
+        s.probes[0] = {State::Waiting, false, ask, arrivals, s.next, 0, sellers.shares, buyers.shares, middle(b), 0, leaves};
     }
     static void fill(Probe& p, std::uint64_t now) {
-        if (p.state == State::Waiting) { p.state = State::Filled; p.filled = now; }
+        if (p.state == State::Waiting && now < p.leaves) { p.state = State::Filled; p.filled = now; }
     }
     static ProbeResult result(const Probe& p, bool filled, std::int64_t move) {
         return {p.ahead, p.opposite, filled, p.buy ? move : -move};

@@ -94,10 +94,10 @@ public:
         insert(u.new_ref, u.price, u.shares, locate, buy);
     }
 
-    // Whether a waiting order is a buy, or nothing if it is not waiting.
-    std::optional<bool> side(std::uint64_t ref) const {
+    // A waiting order, or nullptr. Valid until the next change to the market.
+    const RestingOrder* order(std::uint64_t ref) const {
         const auto it = orders_.find(ref);
-        return it == orders_.end() ? std::nullopt : std::optional(it->second.buy);
+        return it == orders_.end() ? nullptr : &it->second;
     }
 
     const Book& book(std::uint16_t locate) const { return books_[locate]; }
