@@ -24,6 +24,9 @@ target_include_directories(itch_lifetimes PRIVATE include)
 add_executable(itch_spikes src/itch_spikes.cpp)
 target_include_directories(itch_spikes PRIVATE include)
 
+add_executable(itch_book src/itch_book.cpp)
+target_include_directories(itch_book PRIVATE include)
+
 option(BUILD_TESTING "Build the unit tests (downloads GoogleTest)" ON)
 if(BUILD_TESTING)
   include(FetchContent)
@@ -36,7 +39,8 @@ if(BUILD_TESTING)
   unset(CMAKE_COMPILE_WARNING_AS_ERROR)  # back to the value given by the user
   enable_testing()
   add_executable(test_messages tests/test_messages.cpp tests/test_order_events.cpp
-                 tests/test_lifetime_tracker.cpp tests/test_message_reader.cpp)
+                 tests/test_lifetime_tracker.cpp tests/test_message_reader.cpp
+                 tests/test_order_book.cpp)
   target_include_directories(test_messages PRIVATE include)
   target_link_libraries(test_messages PRIVATE GTest::gtest_main)
   include(GoogleTest)

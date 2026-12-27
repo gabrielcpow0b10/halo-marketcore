@@ -15,7 +15,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "tools")
 import make_sample  # noqa: E402
 
 READERS = ("itch_count", "itch_count_mmap", "itch_count_chunked")
-CHECKERS = ("itch_decode_check", "itch_lifetimes", "itch_spikes")
+CHECKERS = ("itch_decode_check", "itch_lifetimes", "itch_spikes", "itch_book")
 CHUNK = 8 << 20  # bytes per read() in itch_count_chunked
 
 
@@ -48,6 +48,17 @@ def planted_spike():
         out.append((died, make_sample.header(b"D", died) + struct.pack(">Q", i + 1)))
     out.sort(key=lambda m: m[0])
     return b"".join(frame(message) for _, message in out)
+
+
+def small_book():
+    """Five messages before the open. Then: buy 100 at $10.00, sell 120 at $10.05."""
+    t = make_sample.OPEN - 10**9
+    def add(ref, side, shares, price):
+        return make_sample.header(b"A", t) + struct.pack(">QcI8sI", ref, side, shares, b"SAMPLE  ", price)
+    return b"".join(map(frame, [
+        add(1, b"B", 100, 100_000), add(2, b"S", 200, 100_500), add(3, b"B", 50, 100_200),
+        make_sample.header(b"E", t) + struct.pack(">QIQ", 2, 80, 1),
+        make_sample.header(b"D", t) + struct.pack(">Q", 3)]))
 
 
 def main():
@@ -90,6 +101,15 @@ def main():
         p = run(directory, "itch_spikes", path)
         peaks = re.findall(r"^\s+([\d.]+) to", p.stdout, re.M)
         check(peaks == ["30.0"], f"planted spike: itch_spikes found {peaks}")
+
+        path.write_bytes(small_book())
+        p = subprocess.run([directory / "itch_book", path, "SAMPLE"], capture_output=True, text=True)
+        rows = [line.split() for line in p.stdout.splitlines() if re.match(r"\d\d:\d\d ", line)]
+        check(len(rows) == 14 and all(r[1:] == ["10.0000", "100", "10.0500", "120", "0.0500"] for r in rows),
+              f"small book: itch_book printed {p.stdout}{p.stderr}")
+        check("average spread: $0.0500" in p.stdout, "small book: wrong average spread")
+        p = subprocess.run([directory / "itch_book", path, "NOSUCH"], capture_output=True, text=True)
+        check(p.returncode == 1, "itch_book accepted an unknown symbol")
 
         damaged = {
             "half a length field": good + b"\0",
