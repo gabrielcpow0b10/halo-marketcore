@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Shorter README; the experiments moved to `docs/`.
 - `itch_spikes` searches for lifetimes that are far more common than their neighbours, and counts the stocks behind each one.
 - Spikes of 2019-07-30, 2025-12-09 and 2026-06-12, compared with 2019-01-30.
 - `itch_book` rebuilds the order book of every stock and checks every execution against price-time priority.

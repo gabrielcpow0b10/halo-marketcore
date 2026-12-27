@@ -1,0 +1,38 @@
+# Running it
+
+[Back to the README](../README.md)
+
+## Build
+
+~~~
+cmake -B build
+cmake --build build
+ctest --test-dir build
+~~~
+
+The tests download GoogleTest. To build without them, add `-DBUILD_TESTING=OFF` to the first command.
+
+## Data
+
+Market data is not included in this repository. Download the sample file `01302019.NASDAQ_ITCH50.gz` (4.8 GB) from NASDAQ's public ITCH samples at https://emi.nasdaq.com/ITCH/Nasdaq%20ITCH/ and place it in `data/`.
+
+## Run
+
+~~~
+gunzip -k data/01302019.NASDAQ_ITCH50.gz
+./build/itch_count < data/01302019.NASDAQ_ITCH50
+./build/itch_count_mmap data/01302019.NASDAQ_ITCH50
+./build/itch_count_chunked data/01302019.NASDAQ_ITCH50
+./build/itch_show_adds data/01302019.NASDAQ_ITCH50 AAPL
+./build/itch_lifetimes data/01302019.NASDAQ_ITCH50 results/lifetimes_2019-01-30.csv
+./build/itch_spikes data/01302019.NASDAQ_ITCH50 > results/spikes_2019-01-30.txt
+./build/itch_book data/01302019.NASDAQ_ITCH50 AAPL
+./build/itch_fills data/01302019.NASDAQ_ITCH50
+./build/itch_withdraw data/01302019.NASDAQ_ITCH50 > results/withdraw_2019-01-30.txt
+python3 plots/plot_spectrum.py results/spikes_2019-01-30.txt results/lifetimes_2019-01-30.csv results/spectrum_2019-01-30.png  # needs matplotlib
+python3 plots/plot_spectra.py results/spectra_3_days.png "January 2019=results/spikes_2019-01-30.txt" "July 2019=results/spikes_2019-07-30.txt" "December 2025=results/spikes_2025-12-09.txt"
+python3 plots/plot_reaction.py results/reaction_time.png "January 2019=results/withdraw_2019-01-30.txt" "July 2019=results/withdraw_2019-07-30.txt" "December 2025=results/withdraw_2025-12-09.txt" "June 2026=results/withdraw_2026-06-12.txt"
+python3 plots/plot_lifetimes.py results/lifetimes_2019-01-30.csv results/lifetimes_2019-01-30.png  # needs matplotlib
+python3 bench/run_bench.py data/01302019.NASDAQ_ITCH50
+ctest --test-dir build
+~~~
