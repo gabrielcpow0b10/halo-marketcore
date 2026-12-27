@@ -1,0 +1,24 @@
+215907776 orders, 305 spikes found
+176 of them peak at a whole millisecond; chance alone would give about 61
+
+peak bin (ms)            width ms  x backgr  excess   stocks  largest stocks, share of the spike
+      10.0 to 10.1            0.3       6.4   0.79%     8912  PSQ 11% SPYU 8% SH 6%
+     100.0 to 100.1           1.8      22.0   0.65%     9819  QQQ 2% GOOG 1% GOOGL 1%
+      50.0 to 50.1            1.3      15.8   0.51%     9267  QQQ 1% FBTC 1% DIA 1%
+     999.9 to 1000.0          2.7      22.7   0.34%     8934  OCG 1% VOR 1% MMSI 1%
+       7.2 to 7.3             0.3       2.3   0.24%     6650  QQQ 2% NVDA 2% NFLX 1%
+     200.0 to 200.1           1.1      15.0   0.15%     8560  GOOG 2% GOOGL 2% QQQ 1%
+     168.6 to 168.7           0.1      26.9   0.11%     3185  MSTR 1% IREN 1% PLTR 1%
+    4999.9 to 5000.0          2.9      41.5   0.11%     7432  PLTM 2% PPLT 2% GLTR 1%
+     500.0 to 500.1           1.1      13.6   0.06%     6505  RACE 3% SAP 2% AZN 2%
+    9978.6 to 9978.7          6.8      10.4   0.06%     4823  LSAK 1% IPST 1% CLW 1%
+      23.9 to 24.0            0.1       3.2   0.05%     4896  SPY 3% IBIT 1% TQQQ 1%
+     537.2 to 537.3           0.1      27.2   0.04%     2330  ETHE 2% ETHA 2% EWZ 1%
+    2999.9 to 3000.0          4.3      11.7   0.04%     6944  VOR 1% DIOD 1% ITGR 1%
+      20.0 to 20.1            0.1       2.5   0.04%     6470  QQQ 1% SPY 1% REMX 1%
+     111.3 to 111.4           0.1       4.9   0.03%     2579  ORCL 5% JPM 3% BRK.B 3%
+    9999.9 to 10000.0        15.0      13.1   0.03%     6896  DAPP 1% FDIG 1% ZROZ 0%
+     253.6 to 253.7           0.1      11.2   0.03%     2057  ETHE 4% IREN 3% RSP 2%
+    1999.9 to 2000.0          1.5      10.4   0.03%     6056  NCPL 4% MSTR 3% SNTI 3%
+   29997.3 to 29997.4        46.3      31.8   0.03%     6220  TQQQ 5% TSLL 4% IBIT 3%
+   19999.9 to 20000.0        49.8      12.7   0.03%     6987  IXJ 0% NVDA 0% UNP 0%

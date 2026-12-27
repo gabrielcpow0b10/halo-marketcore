@@ -1,0 +1,24 @@
+125460750 orders, 187 spikes found
+135 of them peak at a whole millisecond; chance alone would give about 37
+
+peak bin (ms)            width ms  x backgr  excess   stocks  largest stocks, share of the spike
+   19999.9 to 20000.0        19.7    7452.9   1.74%     4846  FIXD 1% HYLB 1% NUSA 1%
+      29.9 to 30.0            0.6     140.3   1.72%     4821  BABA 1% PFE 0% IWM 0%
+     500.5 to 500.6           3.1      37.3   0.95%     4245  COF 1% DIA 1% NTNX 1%
+      10.4 to 10.5            0.6       8.3   0.89%     4473  URTY 32% QLD 20% UWM 11%
+     999.9 to 1000.0          4.1      14.5   0.35%     5013  SPY 1% VOO 1% SMH 1%
+      50.0 to 50.1            0.4      49.0   0.27%     4013  PFM 2% SPY 1% SLB 0%
+    2000.0 to 2000.1          5.2      36.3   0.22%     6099  VXX 1% SPY 1% TZA 1%
+     100.0 to 100.1           1.9      12.3   0.20%     4427  GOOG 5% GOOGL 3% CBS.A 2%
+    4999.8 to 4999.9          4.3      49.7   0.19%     4754  OILX 10% OIL 4% WTID 2%
+    1500.0 to 1500.1          3.7      15.3   0.18%     3425  VTI 1% TZA 1% SMH 1%
+    2999.9 to 3000.0          6.4      15.7   0.12%     4677  SPY 1% DIA 0% SMH 0%
+     300.0 to 300.1           0.7      59.6   0.12%     3732  GOOG 3% GOOGL 1% PFE 1%
+    9999.8 to 9999.9          8.5      57.9   0.12%     4894  CSCO 2% MU 1% NWL 1%
+     200.5 to 200.6           1.6       3.9   0.10%     4447  GOOG 4% GOOGL 2% CBS.A 1%
+      19.9 to 20.0            0.2       4.2   0.07%     3539  PFE 2% SSNC 2% AMD 1%
+    6023.7 to 6023.8          7.8       4.3   0.06%     3409  MSFT 0% PNC 0% TXN 0%
+    2502.1 to 2502.2          4.4       6.8   0.06%     3226  TZA 2% VXX 2% SMH 2%
+     250.0 to 250.1           0.5      14.8   0.06%     3735  DIA 3% QQQ 2% MDY 1%
+    5024.0 to 5024.1          6.6       3.5   0.05%     3541  MSFT 0% PNC 0% FB 0%
+     274.9 to 275.0           0.2      12.0   0.05%     1726  RF 3% F 2% EEM 2%
