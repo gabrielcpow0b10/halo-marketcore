@@ -15,6 +15,7 @@ struct RestingOrder {
     std::uint32_t shares;
     std::uint16_t locate;
     bool buy;
+    std::uint64_t arrival = 0;       // 1 for the first order of the day, then 2, 3...
     RestingOrder* ahead = nullptr;   // next to be executed before this one
     RestingOrder* behind = nullptr;
 };
@@ -40,6 +41,9 @@ struct Book {                        // the best price of each side comes first
 // Where an order stood when it was executed.
 struct Execution {
     std::uint16_t locate;
+    bool buy;
+    std::uint32_t price;
+    std::uint64_t arrival;
     bool best_price;     // no better price was waiting on its side
     bool first_in_line;  // no earlier order was waiting at its price
 };
@@ -67,7 +71,7 @@ public:
         const RestingOrder& o = it->second;
         const Book& b = books_[o.locate];
         const std::uint32_t best = o.buy ? b.bids.begin()->first : b.asks.begin()->first;
-        const Execution result{o.locate, o.price == best, o.ahead == nullptr};
+        const Execution result{o.locate, o.buy, o.price, o.arrival, o.price == best, o.ahead == nullptr};
         take(it, e.shares);
         return result;
     }
@@ -90,7 +94,14 @@ public:
         insert(u.new_ref, u.price, u.shares, locate, buy);
     }
 
+    // Whether a waiting order is a buy, or nothing if it is not waiting.
+    std::optional<bool> side(std::uint64_t ref) const {
+        const auto it = orders_.find(ref);
+        return it == orders_.end() ? std::nullopt : std::optional(it->second.buy);
+    }
+
     const Book& book(std::uint16_t locate) const { return books_[locate]; }
+    std::uint64_t arrivals() const { return arrivals_; }  // orders added so far
     std::size_t live() const { return orders_.size(); }
     const Errors& errors() const { return errors_; }
 
@@ -110,6 +121,7 @@ private:
         if (!is_new) { ++errors_.duplicate_ref; return; }
         RestingOrder& o = it->second;
         Level& level = buy ? books_[locate].bids[price] : books_[locate].asks[price];
+        o.arrival = ++arrivals_;
         o.ahead = level.last;
         (level.last ? level.last->behind : level.first) = &o;
         level.last = &o;
@@ -140,6 +152,7 @@ private:
 
     Orders orders_;            // its elements never move in memory
     std::vector<Book> books_;  // one per stock locate
+    std::uint64_t arrivals_ = 0;
     Errors errors_;
 };
 

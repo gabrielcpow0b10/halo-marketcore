@@ -1,0 +1,128 @@
+// queue_probe.hpp: places imaginary orders at the back of the real line and
+// asks two questions. Would it have been filled? And was that good news?
+//
+// An imaginary order is filled when somebody trades with an order that arrived
+// after it at the same price, or at a price that is worse for the other side.
+// That is certain, but it misses some fills: when the last order in front is
+// executed, the other side may have wanted more shares, and the feed does not
+// say. The generous rule counts all of those as fills. The truth is between.
+// It is assumed to be small: nobody reacts to it.
+#pragma once
+#include <array>
+#include "itch/order_book.hpp"
+
+namespace itch {
+
+struct ProbeResult {
+    std::uint64_t ahead;      // shares in line in front of it
+    std::uint64_t opposite;   // shares at the best price of the other side
+    bool filled;
+    // In half units of price ($0.00005). Filled: how much better the middle
+    // price was some time after the fill than the price paid; negative is a
+    // loss. Not filled: how far the middle price ran away while waiting.
+    std::int64_t outcome;
+};
+
+class QueueProbes {
+public:
+    struct Plan {
+        std::uint64_t start, stop;     // no order is placed at or after stop
+        std::uint64_t patience;        // how long it waits in line
+        std::uint64_t after;           // when to judge a fill
+        std::int64_t spread;           // place only when the spread is exactly this
+        bool generous = false;         // also filled when the line in front runs out
+    };
+
+    explicit QueueProbes(const Plan& plan) : plan_(plan), stocks_(1 << 16) {
+        const std::uint64_t round = plan_.patience + plan_.after;
+        for (std::size_t i = 0; i < stocks_.size(); ++i) {
+            // Stocks start at different moments, away from round times.
+            stocks_[i].next = plan_.start + (i * 1'000'003'579ull) % round;
+        }
+    }
+
+    // Call before every change to a stock's book: until then the book has been
+    // still, so it also shows what every earlier moment looked like.
+    template <class OnResult>
+    void advance(std::uint64_t now, std::uint16_t locate, const Market& market, OnResult on_result) {
+        Stock& s = stocks_[locate];
+        const Book& b = market.book(locate);
+        for (;;) {
+            for (Probe& p : s.probes) {
+                if (p.state == State::Waiting && now >= p.placed + plan_.patience) {
+                    if (b.two_sided()) { on_result(result(p, false, middle(b) - p.middle)); }
+                    p.state = State::None;
+                } else if (p.state == State::Filled && now >= p.filled + plan_.after) {
+                    if (b.two_sided()) { on_result(result(p, true, middle(b) - 2 * std::int64_t{p.price})); }
+                    p.state = State::None;
+                }
+            }
+            const bool busy = s.probes[0].state != State::None || s.probes[1].state != State::None;
+            if (busy || now < s.next || s.next >= plan_.stop) { return; }
+            if (b.two_sided() && b.spread() == plan_.spread) { place(s, b, market.arrivals()); }
+            s.next += plan_.patience + plan_.after;
+        }
+    }
+
+    // Call after the market has executed the order.
+    void on_execution(std::uint64_t now, const Execution& x, const Market& market) {
+        Probe& p = stocks_[x.locate].probes[x.buy];
+        const bool worse = x.buy ? x.price < p.price : x.price > p.price;
+        const bool behind = x.price == p.price && x.arrival > p.arrival;
+        const bool ran_out = plan_.generous && x.price == p.price && !anybody_ahead(p, market.book(x.locate));
+        if (worse || behind || ran_out) { fill(p, now); }
+    }
+    // A new order that would have met the imaginary one.
+    void on_add(std::uint64_t now, std::uint16_t locate, bool buy, std::uint32_t price) {
+        Probe& p = stocks_[locate].probes[!buy];
+        if (buy ? price >= p.price : price <= p.price) { fill(p, now); }
+    }
+    // A trade with a hidden order. Displayed orders go first at the same price.
+    void on_hidden_trade(std::uint64_t now, std::uint16_t locate, std::uint32_t price) {
+        auto& [sell, buy] = stocks_[locate].probes;
+        if (price <= buy.price) { fill(buy, now); }
+        if (price >= sell.price) { fill(sell, now); }
+    }
+
+private:
+    enum class State : std::uint8_t { None, Waiting, Filled };
+    struct Probe {
+        State state = State::None;
+        bool buy = false;
+        std::uint32_t price = 0;
+        std::uint64_t arrival = 0, placed = 0, filled = 0, ahead = 0, opposite = 0;
+        std::int64_t middle = 0;
+    };
+    struct Stock {
+        std::array<Probe, 2> probes;  // [0] sells, [1] buys
+        std::uint64_t next = 0;
+    };
+
+    static std::int64_t middle(const Book& b) {  // twice the middle price
+        return std::int64_t{b.bids.begin()->first} + std::int64_t{b.asks.begin()->first};
+    }
+    static bool anybody_ahead(const Probe& p, const Book& b) {
+        const auto waiting = [&p](const auto& side) {
+            const auto level = side.find(p.price);
+            return level != side.end() && level->second.first->arrival <= p.arrival;
+        };
+        return p.buy ? waiting(b.bids) : waiting(b.asks);
+    }
+    static void place(Stock& s, const Book& b, std::uint64_t arrivals) {
+        const auto& [bid, buyers] = *b.bids.begin();
+        const auto& [ask, sellers] = *b.asks.begin();
+        s.probes[1] = {State::Waiting, true, bid, arrivals, s.next, 0, buyers.shares, sellers.shares, middle(b)};
+        s.probes[0] = {State::Waiting, false, ask, arrivals, s.next, 0, sellers.shares, buyers.shares, middle(b)};
+    }
+    static void fill(Probe& p, std::uint64_t now) {
+        if (p.state == State::Waiting) { p.state = State::Filled; p.filled = now; }
+    }
+    static ProbeResult result(const Probe& p, bool filled, std::int64_t move) {
+        return {p.ahead, p.opposite, filled, p.buy ? move : -move};
+    }
+
+    Plan plan_;
+    std::vector<Stock> stocks_;
+};
+
+}  // namespace itch

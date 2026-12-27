@@ -1,0 +1,22 @@
+Imaginary orders at the best price, spread of one cent, up to one minute in line.
+after fill:    middle price 10 s after the fill against the price paid, cents per share
+regretted:     filled, and 10 s later the middle price was worse than the price paid
+if not filled: how far the price ran away in that minute, cents per share
+generous rule: also filled whenever the line in front runs out by executions
+
+shares ahead           orders     filled    regretted    after fill if not filled
+up to 100              160185      34.8%        59.8%        -0.428        +0.378
+101 to 500             417249      29.4%        67.7%        -0.422        +0.357
+501 to 2000            420835      21.0%        72.2%        -0.410        +0.256
+2001 to 10000          260064      16.4%        75.2%        -0.377        +0.201
+over 10000             128285      10.4%        81.0%        -0.387        +0.146
+
+my side of the top     orders     filled    regretted    after fill if not filled
+under 20%              172284      34.1%        66.7%        -0.386        +0.240
+20% to 40%             310260      26.1%        71.5%        -0.405        +0.214
+40% to 60%             416302      21.3%        70.2%        -0.403        +0.240
+60% to 80%             311477      18.9%        69.1%        -0.427        +0.303
+over 80%               176295      20.0%        64.7%        -0.473        +0.418
+
+all                   1386618      23.3%        69.1%        -0.412        +0.273
+generous rule         1386618      23.5%        68.1%        -0.399        +0.273
