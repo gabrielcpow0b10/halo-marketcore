@@ -3,6 +3,7 @@
 ## Unreleased
 
 - `itch_spikes` searches for lifetimes that are far more common than their neighbours, and counts the stocks behind each one.
+- Spikes of 2019-07-30 and 2025-12-09, compared with 2019-01-30.
 
 ## 0.1.0 (2026-12-25)
 

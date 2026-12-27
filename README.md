@@ -103,7 +103,7 @@ It finds 199 spikes, and **147 of them peak at a whole millisecond; chance alone
 | 5 s | 69 | 0.20% | 5,292 |
 | 2 s | 46 | 0.17% | 6,088 |
 
-- **These look like timers:** programs that withdraw an order after a fixed wait. That is a reading of the pattern; the data shows the times, not the reasons.
+- **These look like timers:** programs that withdraw an order after a fixed wait. An order can also carry its own expiry time ([time in force](https://pages.stern.nyu.edu/jhasbrou/STPP/STPPindex.html)), which would look the same here. That is a reading of the pattern; the data shows the times, not the reasons.
 - **Each spike is spread over thousands of stocks.** No stock holds more than 6% of any of these ten. This does not tell how many firms are behind them, because one firm can run the same program on every stock.
 - **Not every spike is a round number.** Smaller ones near 2.503 s and 6.025 s have no explanation here.
 
@@ -111,7 +111,35 @@ The histogram also has a spike near 6.5 hours, the length of the regular session
 
 The 20 largest spikes are in `results/spikes_2019-01-30.txt`. A bin counts as a spike if it has more than twice the orders of its surroundings, and at least 10 standard deviations of counting noise above them.
 
-**Limits:** one trading day, so there are no error bars between days yet. All stocks and all hours are pooled. An order that was partly executed and then deleted counts as withdrawn. The data does not say who sent an order or why.
+**Limits:** these numbers are for one trading day; two more days are compared below. All stocks and all hours are pooled. An order that was partly executed and then deleted counts as withdrawn. The data does not say who sent an order or why.
+
+### Do the timers last?
+
+The same search on two more days, one six months later and one almost seven years later:
+
+![Spectra of three trading days](results/spectra_3_days.png)
+
+Here brightness is the share of the day's orders in each spike, on the same scale for all three days. The ten largest spikes of January 2019, as extra orders in % of all orders of the day:
+
+| Peak near | 2019-01-30 | 2019-07-30 | 2025-12-09 |
+|---|---|---|---|
+| 30 ms | 1.69% | 1.72% | not in the top 20 |
+| 20 s | 1.28% | 1.74% | 0.03% |
+| 50 ms | 0.61% | 0.27% | 0.51% |
+| 500 ms | 0.46% | 0.95% | 0.06% |
+| 100 ms | 0.43% | 0.20% | 0.65% |
+| 1 s | 0.38% | 0.35% | 0.34% |
+| 300 ms | 0.28% | 0.12% | not in the top 20 |
+| 25 ms | 0.25% | not in the top 20 | not in the top 20 |
+| 5 s | 0.20% | 0.19% | 0.11% |
+| 2 s | 0.17% | 0.22% | 0.03% |
+
+- **Most of the times stayed.** The rule was fixed before looking: a spike counts as kept if it is among the 20 largest of the other day, within 0.3 ms. Eight of the ten were kept in July 2019 and seven in December 2025. In July the 500 ms spike peaked at 500.5 ms, just outside the rule.
+- **The two largest faded.** In 2019 the spikes at 30 ms and 20 s each held more than 1% of all orders. In December 2025 the one at 20 s held 0.03%, and the one at 30 ms was no longer among the 20 largest.
+- **The odd ones moved a little, then left the list.** The spikes near 2.503 s and 6.025 s in January were near 2.502 s and 6.024 s in July, next to a new one near 5.024 s. None of them is among the 20 largest of December 2025.
+- **Fewer round times:** 74% and 72% of the spikes peaked at a whole millisecond in 2019, and 58% in December 2025.
+
+Three days can show that the pattern changed, but not when or why. Not every spike is spread evenly either: three funds hold 63% of the one near 10.4 ms in July.
 
 ## Related work
 
@@ -159,6 +187,7 @@ gunzip -k data/01302019.NASDAQ_ITCH50.gz
 ./build/itch_lifetimes data/01302019.NASDAQ_ITCH50 results/lifetimes_2019-01-30.csv
 ./build/itch_spikes data/01302019.NASDAQ_ITCH50 > results/spikes_2019-01-30.txt
 python3 plots/plot_spectrum.py results/spikes_2019-01-30.txt results/lifetimes_2019-01-30.csv results/spectrum_2019-01-30.png  # needs matplotlib
+python3 plots/plot_spectra.py results/spectra_3_days.png "January 2019=results/spikes_2019-01-30.txt" "July 2019=results/spikes_2019-07-30.txt" "December 2025=results/spikes_2025-12-09.txt"
 python3 plots/plot_lifetimes.py results/lifetimes_2019-01-30.csv results/lifetimes_2019-01-30.png  # needs matplotlib
 python3 bench/run_bench.py data/01302019.NASDAQ_ITCH50
 ctest --test-dir build
