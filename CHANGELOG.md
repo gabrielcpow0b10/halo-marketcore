@@ -9,6 +9,7 @@
 - `itch_fills` places imaginary orders in the real line and measures how often they fill, and what the price does next.
 - The rules for leaving the line, tested on 2026-06-12 against predictions committed before the run.
 - `itch_withdraw` compares rules for leaving the line: a plain timer against watching the orders in front leave or be bought.
+- `itch_reactions` measures how many orders are withdrawn right after a trade or a change of the best price, against right before it.
 - Fixed: `itch_show_adds` reported success on an incomplete file.
 
 ## 0.1.0 (2026-12-25)

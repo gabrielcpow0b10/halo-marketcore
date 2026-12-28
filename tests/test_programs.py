@@ -15,7 +15,8 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "tools")
 import make_sample  # noqa: E402
 
 READERS = ("itch_count", "itch_count_mmap", "itch_count_chunked")
-CHECKERS = ("itch_decode_check", "itch_lifetimes", "itch_spikes", "itch_book", "itch_fills", "itch_withdraw")
+CHECKERS = ("itch_decode_check", "itch_lifetimes", "itch_spikes", "itch_book", "itch_fills", "itch_withdraw",
+            "itch_reactions")
 CHUNK = 8 << 20  # bytes per read() in itch_count_chunked
 
 
@@ -48,6 +49,29 @@ def planted_spike():
         out.append((died, make_sample.header(b"D", died) + struct.pack(">Q", i + 1)))
     out.sort(key=lambda m: m[0])
     return b"".join(frame(message) for _, message in out)
+
+
+def planted_reactions():
+    """1000 trades, 4 s apart. One order in four leaves 50 us after a trade, and
+    the others far from any. The best price never moves."""
+    out = []
+    def add(t, ref, shares):
+        out.append(make_sample.header(b"A", t) + struct.pack(">QcI8sI", ref, b"B", shares, b"SAMPLE  ", 10_000))
+    def delete(t, ref):
+        out.append(make_sample.header(b"D", t) + struct.pack(">Q", ref))
+    start = make_sample.OPEN + 10 * 60 * 10**9
+    add(start - 10**9, 1, 1_000_000)  # served by every trade
+    for i in range(1000):
+        t, a, b = start + i * 4 * 10**9, 2 * i + 2, 2 * i + 3
+        add(t, a, 100)
+        add(t, b, 100)
+        out.append(make_sample.header(b"E", t + 10**9) + struct.pack(">QIQ", 1, 10, i + 1))
+        if i % 2 == 0:
+            delete(t + 10**9 + 50_000, a)
+        delete(t + 2 * 10**9, b)
+        if i % 2 == 1:
+            delete(t + 2 * 10**9, a)
+    return b"".join(map(frame, out))
 
 
 def small_book():
@@ -101,6 +125,12 @@ def main():
         p = run(directory, "itch_spikes", path)
         peaks = re.findall(r"^\s+([\d.]+) to", p.stdout, re.M)
         check(peaks == ["30.0"], f"planted spike: itch_spikes found {peaks}")
+
+        path.write_bytes(planted_reactions())
+        p = run(directory, "itch_reactions", path)
+        rows = re.findall(r"10 us to 100 us +([\d.]+)% +([\d.]+)% +([+-][\d.]+)", p.stdout)
+        planted, nothing = ("25.00", "0.00", "+25.00"), ("0.00", "0.00", "+0.00")
+        check(rows == [planted, nothing], f"planted reactions: itch_reactions printed {p.stdout}{p.stderr}")
 
         path.write_bytes(small_book())
         p = subprocess.run([directory / "itch_book", path, "SAMPLE"], capture_output=True, text=True)

@@ -16,6 +16,7 @@ struct RestingOrder {
     std::uint16_t locate;
     bool buy;
     std::uint64_t arrival = 0;       // 1 for the first order of the day, then 2, 3...
+    std::uint64_t time = 0;          // when it arrived
     RestingOrder* ahead = nullptr;   // next to be executed before this one
     RestingOrder* behind = nullptr;
 };
@@ -64,7 +65,9 @@ public:
     Market& operator=(const Market&) = delete;
 
     // A bad event is counted in errors() and changes nothing else.
-    void add(const AddOrder& a) { insert(a.order_ref, a.price, a.shares, a.locate, a.side == 'B'); }
+    void add(const AddOrder& a) {
+        insert(a.timestamp, a.order_ref, a.price, a.shares, a.locate, a.side == 'B');
+    }
 
     std::optional<Execution> execute(const OrderExecuted& e) {
         const auto it = find(e.order_ref, e.shares);
@@ -93,7 +96,7 @@ public:
         const std::uint16_t locate = it->second.locate;
         const bool buy = it->second.buy;
         take(it, it->second.shares);
-        insert(u.new_ref, u.price, u.shares, locate, buy);
+        insert(u.timestamp, u.new_ref, u.price, u.shares, locate, buy);
     }
 
     // A waiting order, or nullptr. Valid until the next change to the market.
@@ -117,13 +120,14 @@ private:
         return it;
     }
 
-    void insert(std::uint64_t ref, std::uint32_t price, std::uint32_t shares,
+    void insert(std::uint64_t time, std::uint64_t ref, std::uint32_t price, std::uint32_t shares,
                 std::uint16_t locate, bool buy) {
         const auto [it, is_new] = orders_.try_emplace(ref, RestingOrder{price, shares, locate, buy});
         if (!is_new) { ++errors_.duplicate_ref; return; }
         RestingOrder& o = it->second;
         Level& level = buy ? books_[locate].bids[price] : books_[locate].asks[price];
         o.arrival = ++arrivals_;
+        o.time = time;
         o.ahead = level.last;
         (level.last ? level.last->behind : level.first) = &o;
         level.last = &o;

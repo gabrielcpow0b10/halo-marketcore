@@ -33,6 +33,9 @@ target_include_directories(itch_fills PRIVATE include)
 add_executable(itch_withdraw src/itch_withdraw.cpp)
 target_include_directories(itch_withdraw PRIVATE include)
 
+add_executable(itch_reactions src/itch_reactions.cpp)
+target_include_directories(itch_reactions PRIVATE include)
+
 option(BUILD_TESTING "Build the unit tests (downloads GoogleTest)" ON)
 if(BUILD_TESTING)
   include(FetchContent)
@@ -46,7 +49,8 @@ if(BUILD_TESTING)
   enable_testing()
   add_executable(test_messages tests/test_messages.cpp tests/test_order_events.cpp
                  tests/test_lifetime_tracker.cpp tests/test_message_reader.cpp
-                 tests/test_order_book.cpp tests/test_queue_probe.cpp)
+                 tests/test_order_book.cpp tests/test_queue_probe.cpp
+                 tests/test_reaction_counter.cpp)
   target_include_directories(test_messages PRIVATE include)
   target_link_libraries(test_messages PRIVATE GTest::gtest_main)
   include(GoogleTest)
