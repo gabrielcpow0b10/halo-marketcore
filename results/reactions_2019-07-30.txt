@@ -1,0 +1,22 @@
+88837929 orders withdrawn or replaced after more than 0.1 s, 9:35 to 15:55, all stocks.
+after:  withdrawn within that time after the last event of the same stock, % of them all
+before: withdrawn within that time before the next one, % of them all
+extra:  after minus before, with a 95% interval that treats each stock as one unit
+
+trades (8186063)
+  distance in time       after    before     extra
+  under 10 us            0.18%     0.17%     +0.01 +/- 0.00
+  10 us to 100 us        3.55%     0.73%     +2.82 +/- 0.09
+  100 us to 1 ms         4.65%     1.74%     +2.91 +/- 0.12
+  1 ms to 10 ms          3.83%     1.82%     +2.00 +/- 0.08
+  10 ms to 100 ms        2.55%     2.20%     +0.36 +/- 0.07
+  10 us to 1 ms          8.20%     2.47%     +5.73 +/- 0.19
+
+changes of the best price (24908959)
+  distance in time       after    before     extra
+  under 10 us            0.79%     0.70%     +0.10 +/- 0.02
+  10 us to 100 us       11.01%     2.86%     +8.15 +/- 0.26
+  100 us to 1 ms         7.73%     5.35%     +2.39 +/- 0.12
+  1 ms to 10 ms          5.46%     4.73%     +0.73 +/- 0.12
+  10 ms to 100 ms        4.27%     5.14%     -0.88 +/- 0.13
+  10 us to 1 ms         18.74%     8.21%    +10.54 +/- 0.26
