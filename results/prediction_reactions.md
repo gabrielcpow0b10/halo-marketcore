@@ -10,3 +10,16 @@ The days are January 30, 2019, July 30, 2019, December 9, 2025 and June 12, 2026
 4. The part of extra that comes within 100 microseconds is larger in June 2026 than in January 2019.
 
 For 1, the 95% interval must not contain zero. For 2 and 3, the two intervals must not overlap. Nothing above will be edited after the run; the outcome goes in a separate section.
+
+## Outcome
+
+Run on December 28, 2026, after the predictions above were pushed (commit e78b5f1). Full tables: `reactions_*.txt`.
+
+| | Result | Held |
+|---|---|---|
+| 1 | 4.93 ± 0.21, 5.73 ± 0.19, 9.35 ± 0.56 and 6.43 ± 0.39 % | Yes |
+| 2 | Yes, but June 2026 clears July 2019 by little: 6.04 against 5.92 at the edges of the intervals | Yes |
+| 3 | Smaller in June 2026 than in December 2025 | No |
+| 4 | Smaller: 1.97 ± 0.14 against 2.26 ± 0.10 % between 10 and 100 microseconds, and next to nothing below 10 on both days | No |
+
+The lines `extra for every 100 of them` and `the same without` were added to the program after these results were seen, so they test nothing that was predicted.

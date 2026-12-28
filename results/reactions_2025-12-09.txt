@@ -11,6 +11,9 @@ trades (16917183)
   1 ms to 10 ms          3.47%     2.77%     +0.70 +/- 0.11
   10 ms to 100 ms        2.69%     3.78%     -1.09 +/- 0.31
   10 us to 1 ms         13.33%     3.98%     +9.35 +/- 0.56
+  extra for every 100 of them               +90.05 +/- 2.97 orders
+  the same without NVDA                     +89.88 +/- 3.00 orders
+  (NVDA has the most: 1.5% of them)
 
 changes of the best price (43897520)
   distance in time       after    before     extra
@@ -20,3 +23,6 @@ changes of the best price (43897520)
   1 ms to 10 ms          6.39%     6.44%     -0.05 +/- 0.24
   10 ms to 100 ms        6.39%     8.74%     -2.35 +/- 0.30
   10 us to 1 ms         25.65%    12.37%    +13.28 +/- 0.35
+  extra for every 100 of them               +49.27 +/- 2.11 orders
+  the same without QQQ                      +49.14 +/- 2.11 orders
+  (QQQ has the most: 0.9% of them)

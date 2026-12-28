@@ -1,7 +1,10 @@
 // itch_reactions.cpp: how many orders are withdrawn right after a trade or a
 // change of the best price in their stock, compared with right before it?
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <string>
+#include <vector>
 #include "itch/message_reader.hpp"
 #include "itch/order_book.hpp"
 #include "itch/reaction_counter.hpp"
@@ -51,7 +54,31 @@ void print(const char* name, const ReactionCounter& counter, std::size_t first, 
                 196 * std::sqrt(var) / all);
 }
 
-void print(const char* title, const ReactionCounter& counter) {
+// The same extra for every 100 events: a day with more events has more to react
+// to, even if each one matters as much as before. One stock may be left out.
+constexpr std::size_t kNone = 1 << 16;
+void print_per_event(const char* name, const ReactionCounter& counter, std::size_t left_out) {
+    const auto& stocks = counter.stocks();
+    const auto extra = [](const ReactionCounter::Stock& s) {
+        double n = 0;
+        for (const std::size_t i : {1u, 2u}) { n += static_cast<double>(s.after[i]) - static_cast<double>(s.before[i]); }
+        return n;
+    };
+    double events = 0, sum = 0, var = 0;
+    for (std::size_t i = 0; i < stocks.size(); ++i) {
+        if (i != left_out) { events += static_cast<double>(stocks[i].events); sum += extra(stocks[i]); }
+    }
+    if (events == 0) { return; }
+    for (std::size_t i = 0; i < stocks.size(); ++i) {
+        const double pull = extra(stocks[i]) - sum / events * static_cast<double>(stocks[i].events);
+        if (i != left_out) { var += pull * pull; }
+    }
+    std::printf("  %-38s %+9.2f +/- %.2f orders\n", name, 100 * sum / events, 196 * std::sqrt(var) / events);
+}
+
+using Symbols = std::vector<std::string>;
+
+void print(const char* title, const ReactionCounter& counter, const Symbols& symbols) {
     unsigned long long events = 0;
     for (const auto& s : counter.stocks()) { events += s.events; }
     std::printf("\n%s (%llu)\n  %-18s %9s %9s %9s\n", title, events, "distance in time", "after", "before", "extra");
@@ -63,6 +90,15 @@ void print(const char* title, const ReactionCounter& counter) {
     // Without the first band: an order replaced at a price that trades at once
     // is a withdrawal just before a trade.
     print("10 us to 1 ms", counter, 1, 2);
+    print_per_event("extra for every 100 of them", counter, kNone);
+    const auto& stocks = counter.stocks();
+    const auto most = std::max_element(stocks.begin(), stocks.end(), [](const auto& a, const auto& b) { return a.events < b.events; });
+    const auto at = static_cast<std::size_t>(most - stocks.begin());
+    print_per_event(("the same without " + symbols[at]).c_str(), counter, at);
+    if (events != 0) {
+        std::printf("  (%s has the most: %.1f%% of them)\n", symbols[at].c_str(),
+                    100 * static_cast<double>(most->events) / static_cast<double>(events));
+    }
 }
 
 }  // namespace
@@ -75,6 +111,7 @@ int main(int argc, char** argv) {
 
     itch::Market market(8'000'000);
     ReactionCounter trades(kStart, kStop), prices(kStart, kStop);
+    Symbols symbols(1 << 16);
     std::uint64_t malformed = 0;
     itch::MessageReader reader(f);
     while (const auto next = reader.next()) {
@@ -90,7 +127,11 @@ int main(int argc, char** argv) {
         };
         switch (m[0]) {
             case 'A': case 'F':
-                if (const auto a = itch::parse_add_order(m)) { decoded = true; market.add(*a); }
+                if (const auto a = itch::parse_add_order(m)) {
+                    decoded = true;
+                    if (symbols[a->locate].empty()) { symbols[a->locate] = a->stock; }
+                    market.add(*a);
+                }
                 break;
             case 'E': case 'C':
                 if (const auto e = itch::parse_order_executed(m)) { decoded = trade = true; market.execute(*e); }
@@ -137,7 +178,7 @@ int main(int argc, char** argv) {
                 "before: withdrawn within that time before the next one, %% of them all\n"
                 "extra:  after minus before, with a 95%% interval that treats each stock as one unit\n",
                 withdrawals);
-    print("trades", trades);
-    print("changes of the best price", prices);
+    print("trades", trades, symbols);
+    print("changes of the best price", prices, symbols);
     return 0;
 }

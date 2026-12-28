@@ -18,11 +18,12 @@ It reads every order message of a trading day (NASDAQ TotalView-ITCH 5.0), puts 
 | **What happens after a passive order fills?** | Ten seconds after the fill, the price has moved against the order in 65 to 70% of the cases (4.6 million simulated orders, four days) | [Fills](docs/passive-orders.md#what-happens-after-a-fill) |
 | **What is reacting faster worth?** | At 300 µs about a quarter of the benefit at 1 µs is left. Reacting faster makes the loss smaller, but no rule tested makes money | [Reaction time](docs/passive-orders.md#what-is-reacting-faster-worth) |
 | **How long do orders live?** | Half are withdrawn within about one second, and many at round times such as 100 ms or 1 s, as if a timer did it | [Lifetimes](docs/order-lifetimes.md) |
+| **Do orders leave because of a trade?** | More than they used to: for every 100 trades, about 63 extra orders were withdrawn within a millisecond in 2019, and about 90 in December 2025 | [Reactions](docs/reactions.md) |
 | **How fast can a day be read?** | 368 million messages in 3.26 ± 0.01 s, 4.1 times faster than one read per message | [Reading speed](docs/reading-speed.md) |
 
 ## How the results are kept honest
 
-- **Predictions come first.** Five were [committed before opening the data](results/prediction_2026-06-12.md) of June 12, 2026. Four held and one missed, and the miss is published too.
+- **Predictions come first.** Nine were committed before the run that tested them, [five](results/prediction_2026-06-12.md) and [four](results/prediction_reactions.md). Six held and three missed, and the misses are published too.
 - **Rules are chosen on one day and tested on others,** from 2019 to 2026.
 - **Every measured gain or time carries a 95% interval.**
 - **Ideas that failed stay in.** Leaving the queue when the orders in front are withdrawn looked sensible, and does worse than staying on all four days.
@@ -37,6 +38,7 @@ flowchart LR
     C --> D[Lifetime tracker]
     C --> E[Order book<br/>every stock]
     E --> F[Simulated orders<br/>in the real queue]
+    E --> I[Withdrawals<br/>around each trade]
     D --> G[Hidden timers]
     F --> H[Fills, regret and<br/>value of reaction time]
 ~~~

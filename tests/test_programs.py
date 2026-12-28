@@ -130,6 +130,8 @@ def main():
         p = run(directory, "itch_reactions", path)
         rows = re.findall(r"10 us to 100 us +([\d.]+)% +([\d.]+)% +([+-][\d.]+)", p.stdout)
         planted, nothing = ("25.00", "0.00", "+25.00"), ("0.00", "0.00", "+0.00")
+        check(re.search(r"for every 100 of them +\+50\.00 ", p.stdout) is not None,
+              f"planted reactions: itch_reactions printed {p.stdout}")
         check(rows == [planted, nothing], f"planted reactions: itch_reactions printed {p.stdout}{p.stderr}")
 
         path.write_bytes(small_book())

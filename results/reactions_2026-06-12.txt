@@ -11,6 +11,9 @@ trades (25020416)
   1 ms to 10 ms          3.26%     2.48%     +0.78 +/- 0.08
   10 ms to 100 ms        3.20%     4.61%     -1.41 +/- 0.24
   10 us to 1 ms          9.04%     2.61%     +6.43 +/- 0.39
+  extra for every 100 of them               +85.89 +/- 19.94 orders
+  the same without SPCX                     +97.34 +/- 2.90 orders
+  (SPCX has the most: 11.9% of them)
 
 changes of the best price (114591833)
   distance in time       after    before     extra
@@ -20,3 +23,6 @@ changes of the best price (114591833)
   1 ms to 10 ms          8.38%     8.39%     -0.01 +/- 0.17
   10 ms to 100 ms        9.63%    13.26%     -3.63 +/- 0.29
   10 us to 1 ms         24.95%    12.89%    +12.06 +/- 0.47
+  extra for every 100 of them               +35.16 +/- 1.85 orders
+  the same without QQQ                      +35.36 +/- 1.84 orders
+  (QQQ has the most: 1.2% of them)

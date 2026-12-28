@@ -11,6 +11,9 @@ trades (8690759)
   1 ms to 10 ms          3.96%     1.74%     +2.22 +/- 0.09
   10 ms to 100 ms        3.25%     2.51%     +0.75 +/- 0.10
   10 us to 1 ms          6.85%     1.92%     +4.93 +/- 0.21
+  extra for every 100 of them               +63.15 +/- 1.84 orders
+  the same without SPY                      +63.43 +/- 1.78 orders
+  (SPY has the most: 1.6% of them)
 
 changes of the best price (34591407)
   distance in time       after    before     extra
@@ -20,3 +23,6 @@ changes of the best price (34591407)
   1 ms to 10 ms          6.61%     4.82%     +1.79 +/- 0.13
   10 ms to 100 ms        6.22%     6.70%     -0.48 +/- 0.15
   10 us to 1 ms         17.21%     7.33%     +9.88 +/- 0.23
+  extra for every 100 of them               +31.79 +/- 1.35 orders
+  the same without FBGX                     +32.02 +/- 1.28 orders
+  (FBGX has the most: 0.7% of them)

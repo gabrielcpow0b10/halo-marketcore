@@ -11,6 +11,9 @@ trades (8186063)
   1 ms to 10 ms          3.83%     1.82%     +2.00 +/- 0.08
   10 ms to 100 ms        2.55%     2.20%     +0.36 +/- 0.07
   10 us to 1 ms          8.20%     2.47%     +5.73 +/- 0.19
+  extra for every 100 of them               +62.24 +/- 1.81 orders
+  the same without BYND                     +62.49 +/- 1.75 orders
+  (BYND has the most: 0.7% of them)
 
 changes of the best price (24908959)
   distance in time       after    before     extra
@@ -20,3 +23,6 @@ changes of the best price (24908959)
   1 ms to 10 ms          5.46%     4.73%     +0.73 +/- 0.12
   10 ms to 100 ms        4.27%     5.14%     -0.88 +/- 0.13
   10 us to 1 ms         18.74%     8.21%    +10.54 +/- 0.26
+  extra for every 100 of them               +37.58 +/- 3.11 orders
+  the same without URTY                     +38.95 +/- 1.84 orders
+  (URTY has the most: 4.0% of them)
