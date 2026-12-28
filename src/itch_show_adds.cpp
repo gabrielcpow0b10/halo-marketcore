@@ -1,8 +1,8 @@
-// itch_show_adds.cpp: prints the first Add Orders of one stock after 09:30.
+// itch_show_adds.cpp: prints the first ten Add Orders of one stock after 09:30.
+// It stops there, so damage later in the file goes unnoticed.
 #include <cstdio>
 #include <string_view>
-#include <vector>
-#include "itch/messages.hpp"
+#include "itch/message_reader.hpp"
 
 int main(int argc, char** argv) {
     if (argc != 3) {
@@ -15,13 +15,12 @@ int main(int argc, char** argv) {
     constexpr std::uint64_t kSecond = 1'000'000'000;
     constexpr std::uint64_t kOpen = 34'200 * kSecond;  // 09:30:00
 
-    std::vector<unsigned char> msg(1 << 16);
-    unsigned char hdr[2];
     int shown = 0;
-    while (shown < 10 && std::fread(hdr, 1, 2, f) == 2) {
-        const std::size_t len = itch::read_be<2>(hdr);
-        if (std::fread(msg.data(), 1, len, f) != len) { break; }
-        const auto a = itch::parse_add_order({msg.data(), len});
+    itch::MessageReader reader(f);
+    while (shown < 10) {
+        const auto next = reader.next();
+        if (!next) { break; }
+        const auto a = itch::parse_add_order(*next);
         if (!a || a->stock != symbol || a->timestamp < kOpen) { continue; }
         const unsigned long long s = a->timestamp / kSecond;
         std::printf("%02llu:%02llu:%02llu.%09llu  %c %6u %s @ %u.%04u  ref %llu\n",
@@ -32,5 +31,9 @@ int main(int argc, char** argv) {
         ++shown;
     }
     std::fclose(f);
+    if (reader.end() != itch::ReadEnd::Clean) {
+        std::fprintf(stderr, "error: input: %s\n", itch::describe(reader.end()));
+        return 1;
+    }
     return 0;
 }

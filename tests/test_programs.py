@@ -122,6 +122,9 @@ def main():
             for program in READERS + CHECKERS:
                 p = run(directory, program, path)
                 check(p.returncode == 1, f"{name}: {program} exited with {p.returncode}")
+            # No order of this symbol, so the viewer reads to the end.
+            p = subprocess.run([directory / "itch_show_adds", path, "NOSUCH"], capture_output=True, text=True)
+            check(p.returncode == 1, f"{name}: itch_show_adds exited with {p.returncode}")
 
     for text in failures:
         print("FAIL", text)
