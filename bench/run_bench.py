@@ -4,7 +4,7 @@
 Each round runs every configuration once, in random order, so slow drifts
 (temperature, background load) do not favour any reader. Round 0 is a
 warm-up and is discarded. Times are wall-clock and include process start.
-With --cold (Linux), the system forgets every cached file before each run, so
+With --cold, the system forgets every cached file before each run, so
 the input comes from the disk. Without it, a file that fits in memory does not.
 
 Writes the raw timings to a CSV file and a description of the run (commit,
@@ -78,9 +78,9 @@ def output(*command):
 
 
 def forget_cached_files():
-    """Empty the page cache of Linux. Needs sudo; run `sudo -v` first."""
+    """Empty the file cache of Linux or macOS. Needs sudo; run `sudo -v` first."""
     os.sync()
-    p = subprocess.run(["sudo", "-n", "tee", "/proc/sys/vm/drop_caches"], input="1",
+    p = subprocess.run(["sudo", "-n"] + (["purge"] if sys.platform == "darwin" else ["tee", "/proc/sys/vm/drop_caches"]), input="1",
                        capture_output=True, text=True)
     if p.returncode != 0:
         sys.exit(f"--cold could not empty the page cache, run `sudo -v` first: {p.stderr.strip()}")
@@ -134,7 +134,7 @@ def main():
     ap.add_argument("--rounds", type=int, default=10)
     ap.add_argument("--seed", type=int, default=2019)
     ap.add_argument("--cold", action="store_true",
-                    help="empty the page cache before every run (Linux, needs sudo)")
+                    help="empty the page cache before every run (needs sudo)")
     ap.add_argument("--out", default="bench/results.csv")
     args = ap.parse_args()
     if not 2 <= args.rounds <= 20:
