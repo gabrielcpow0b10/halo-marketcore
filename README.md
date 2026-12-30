@@ -19,7 +19,7 @@ It reads every order message of a trading day (NASDAQ TotalView-ITCH 5.0), puts 
 | **What is reacting faster worth?** | At 300 µs about a quarter of the benefit at 1 µs is left. Reacting faster makes the loss smaller, but no rule tested makes money | [Reaction time](docs/passive-orders.md#what-is-reacting-faster-worth) |
 | **How long do orders live?** | Half are withdrawn within about one second, and many at round times such as 100 ms or 1 s, as if a timer did it | [Lifetimes](docs/order-lifetimes.md) |
 | **Do orders leave because of a trade?** | More than they used to: for every 100 trades, about 63 extra orders were withdrawn within a millisecond in 2019, and about 90 in December 2025 | [Reactions](docs/reactions.md) |
-| **How fast can a day be read?** | 368 million messages in 3.26 ± 0.01 s, 4.1 times faster than one read per message | [Reading speed](docs/reading-speed.md) |
+| **How fast can a day be read?** | 368 million messages in 3.26 ± 0.01 s on a Mac mini, 4.1 times faster than one read per message. The best reader changes with the machine | [Reading speed](docs/reading-speed.md) |
 
 ## How the results are kept honest
 
@@ -27,6 +27,7 @@ It reads every order message of a trading day (NASDAQ TotalView-ITCH 5.0), puts 
 - **Rules are chosen on one day and tested on others,** from 2019 to 2026.
 - **Every measured gain or time carries a 95% interval.**
 - **Ideas that failed stay in.** Leaving the queue when the orders in front are withdrawn looked sensible, and does worse than staying on all four days.
+- **Two machines, the same answers.** An Apple M4 with Clang and a Ryzen with GCC print the same reaction and withdrawal tables for January 30, 2019, byte for byte.
 - **Damaged input stops the program.** Every order must be accounted for before any result is written.
 
 ## How it works

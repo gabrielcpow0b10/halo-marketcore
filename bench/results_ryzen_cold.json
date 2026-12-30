@@ -1,0 +1,17 @@
+{
+  "date_utc": "2026-12-30T23:46:41+00:00",
+  "commit": "3352fc881c21a3a67b4f4b38d6c46282fb088c7c",
+  "uncommitted_changes": false,
+  "compiler": "c++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+  "build_type": "Release",
+  "flags": "-O3 -DNDEBUG",
+  "system": "Linux 7.0.0-56-generic x86_64",
+  "cpu": "AMD Ryzen 7 8745HS w/ Radeon 780M Graphics",
+  "memory_bytes": 32386379776,
+  "input": "01302019.NASDAQ_ITCH50",
+  "input_bytes": 11245883092,
+  "input_sha256": "1d0972ffc25b35902ccc3f9069aae517da56903d5795f872902b8697315f30c3",
+  "rounds": 10,
+  "seed": 2019,
+  "cold": true
+}

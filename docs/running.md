@@ -35,5 +35,6 @@ python3 plots/plot_spectra.py results/spectra_3_days.png "January 2019=results/s
 python3 plots/plot_reaction.py results/reaction_time.png "January 2019=results/withdraw_2019-01-30.txt" "July 2019=results/withdraw_2019-07-30.txt" "December 2025=results/withdraw_2025-12-09.txt" "June 2026=results/withdraw_2026-06-12.txt"
 python3 plots/plot_lifetimes.py results/lifetimes_2019-01-30.csv results/lifetimes_2019-01-30.png  # needs matplotlib
 python3 bench/run_bench.py data/01302019.NASDAQ_ITCH50
+sudo -v && python3 bench/run_bench.py data/01302019.NASDAQ_ITCH50 --cold --out bench/results_cold.csv  # from the disk
 ctest --test-dir build
 ~~~
