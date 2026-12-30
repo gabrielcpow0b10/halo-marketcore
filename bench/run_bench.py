@@ -4,6 +4,8 @@
 Each round runs every configuration once, in random order, so slow drifts
 (temperature, background load) do not favour any reader. Round 0 is a
 warm-up and is discarded. Times are wall-clock and include process start.
+With --cold (Linux), the system forgets every cached file before each run, so
+the input comes from the disk. Without it, a file that fits in memory does not.
 
 Writes the raw timings to a CSV file and a description of the run (commit,
 compiler, machine, SHA-256 of the input) to a JSON file next to it.
@@ -75,6 +77,15 @@ def output(*command):
     return lines[0] if p.returncode == 0 and lines else None
 
 
+def forget_cached_files():
+    """Empty the page cache of Linux. Needs sudo; run `sudo -v` first."""
+    os.sync()
+    p = subprocess.run(["sudo", "-n", "tee", "/proc/sys/vm/drop_caches"], input="1",
+                       capture_output=True, text=True)
+    if p.returncode != 0:
+        sys.exit(f"--cold could not empty the page cache, run `sudo -v` first: {p.stderr.strip()}")
+
+
 def git_state():
     """Commit and local changes, read before any result file is written."""
     return {
@@ -113,6 +124,7 @@ def describe(path, args, git):
         "input_sha256": digest.hexdigest(),
         "rounds": args.rounds,
         "seed": args.seed,
+        "cold": args.cold,
     }
 
 
@@ -121,6 +133,8 @@ def main():
     ap.add_argument("file", help="uncompressed ITCH file (FILE.gz must sit next to it)")
     ap.add_argument("--rounds", type=int, default=10)
     ap.add_argument("--seed", type=int, default=2019)
+    ap.add_argument("--cold", action="store_true",
+                    help="empty the page cache before every run (Linux, needs sudo)")
     ap.add_argument("--out", default="bench/results.csv")
     args = ap.parse_args()
     if not 2 <= args.rounds <= 20:
@@ -137,6 +151,8 @@ def main():
         order = list(names)
         rng.shuffle(order)
         for pos, name in enumerate(order):
+            if args.cold:
+                forget_cached_files()
             start = time.perf_counter()
             count = run(name, args.file)
             secs = time.perf_counter() - start
