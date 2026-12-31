@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 (2026-12-31)
+
+The order book, simulated orders in the real queue, and four days instead of one.
 
 - Shorter README; the experiments moved to `docs/`.
 - `itch_spikes` searches for lifetimes that are far more common than their neighbours, and counts the stocks behind each one.
