@@ -65,4 +65,7 @@ if(BUILD_TESTING)
   add_test(NAME Programs.AgreeWithTheSlowEngine
            COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_slow_engine.py
                    $<TARGET_FILE_DIR:itch_count>)
+  # The numbers in the documents must be the ones in results/ and bench/.
+  add_test(NAME Documents.AgreeWithTheResults
+           COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_documents.py)
 endif()
