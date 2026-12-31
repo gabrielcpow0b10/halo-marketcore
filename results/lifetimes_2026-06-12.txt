@@ -1,0 +1,34 @@
+born                  817233151
+  executed             16755600
+  cancelled                   0
+  deleted             438765434
+  replaced            361712117
+  alive at the end            0
+most alive at once      6677709
+errors: 0 unknown, 0 duplicate, 0 too many shares, 0 out of order, 0 malformed
+input: complete
+accounting: OK
+
+Each reference is an order (817233151 orders)
+less than     withdrawn     executed        total
+10 us             0.35%        0.02%        0.37%
+100 us            8.82%        0.20%        9.02%
+1 ms             22.69%        0.37%       23.06%
+10 ms            34.55%        0.50%       35.05%
+100 ms           52.63%        0.66%       53.29%
+1 s              72.52%        0.91%       73.43%
+2 s              77.88%        1.02%       78.91%
+1 min            93.39%        1.67%       95.06%
+
+A replaced order is the same order (455521034 orders)
+less than     withdrawn     executed        total
+10 us             0.02%        0.03%        0.05%
+100 us            6.53%        0.34%        6.87%
+1 ms             14.32%        0.64%       14.96%
+10 ms            23.86%        0.88%       24.74%
+100 ms           42.27%        1.16%       43.44%
+1 s              63.23%        1.61%       64.85%
+2 s              69.31%        1.81%       71.11%
+1 min            89.11%        2.99%       92.10%
+
+histogram written to results/lifetimes_2026-06-12.csv

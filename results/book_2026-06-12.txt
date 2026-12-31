@@ -1,0 +1,13 @@
+orders left at the end: 0
+errors: 0 unknown, 0 duplicate, 0 too many shares, 0 out of order, 0 malformed
+input: complete
+
+checks, 9:30 to 16:00, stocks open for trading
+  executed at the best price       18602004 of     18602004   100.0000%
+  and first in line                18574444 of     18602004    99.8518%
+  book locked or crossed                  0 of   1222672810     0.0000%
+
+the same for stocks that are stopped, or opening again with a crossed book
+  executed at the best price              0 of          290     0.0000%
+  and first in line                       0 of          290     0.0000%
+  book locked or crossed            6052300 of      6057903    99.9075%

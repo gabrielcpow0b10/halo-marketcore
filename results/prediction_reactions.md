@@ -22,4 +22,4 @@ Run on December 28, 2026, after the predictions above were pushed (commit e78b5f
 | 3 | Smaller in June 2026 than in December 2025 | No |
 | 4 | Smaller: 1.97 ± 0.14 against 2.26 ± 0.10 % between 10 and 100 microseconds, and next to nothing below 10 on both days | No |
 
-The lines `extra for every 100 of them` and `the same without` were added to the program after these results were seen, so they test nothing that was predicted.
+The lines `extra for every 100 of them`, `the same without` and `each nanosecond counted once` were added to the program after these results were seen, so they test nothing that was predicted.

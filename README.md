@@ -14,7 +14,7 @@ It reads every order message of a trading day (NASDAQ TotalView-ITCH 5.0), puts 
 
 | Question | Answer | Details |
 |---|---|---|
-| **Is the rebuilt book right?** | All 7,998,757 executions checked on one day took place at the best price in the book, and 99.91% were of the first order in line | [Order book](docs/passive-orders.md#is-the-order-book-right) |
+| **Is the rebuilt book right?** | All 47.0 million executions checked on four days took place at the best price in the book, and 99.88% were of the first order in line | [Order book](docs/passive-orders.md#is-the-order-book-right) |
 | **What happens after a passive order fills?** | Ten seconds after the fill, the price has moved against the order in 65 to 70% of the cases (4.6 million simulated orders, four days) | [Fills](docs/passive-orders.md#what-happens-after-a-fill) |
 | **What is reacting faster worth?** | At 300 µs about a quarter of the benefit at 1 µs is left. Reacting faster makes the loss smaller, but no rule tested makes money | [Reaction time](docs/passive-orders.md#what-is-reacting-faster-worth) |
 | **How long do orders live?** | Half are withdrawn within about one second, and many at round times such as 100 ms or 1 s, as if a timer did it | [Lifetimes](docs/order-lifetimes.md) |
@@ -50,6 +50,7 @@ flowchart LR
 | `include/itch/` | The engine: message reader, decoders, order book, lifetime tracker, simulated orders |
 | `src/` | One small program per question |
 | `tests/` | Unit tests, the second engine that computes every table again, and runs on damaged files |
+| `tools/` | A generator of synthetic files, and a script that writes every table again |
 | `results/`, `plots/`, `bench/` | Every table and figure, with the scripts that make them |
 
 ## Quick start

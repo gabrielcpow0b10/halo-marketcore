@@ -1,9 +1,10 @@
-88837929 orders withdrawn or replaced after more than 0.1 s, 9:35 to 15:55, all stocks.
+Orders withdrawn or replaced after more than 0.1 s, 9:35 to 15:55, all stocks.
 after:  withdrawn within that time after the last event of the same stock, % of them all
 before: withdrawn within that time before the next one, % of them all
 extra:  after minus before, with a 95% interval that treats each stock as one unit
+A withdrawal that moves the best price is left out of the second table.
 
-trades (8186063)
+trades: 8186063, at 5612286 different nanoseconds. Withdrawals: 88837929
   distance in time       after    before     extra
   under 10 us            0.18%     0.17%     +0.01 +/- 0.00
   10 us to 100 us        3.55%     0.73%     +2.82 +/- 0.09
@@ -13,16 +14,18 @@ trades (8186063)
   10 us to 1 ms          8.20%     2.47%     +5.73 +/- 0.19
   extra for every 100 of them               +62.24 +/- 1.81 orders
   the same without BYND                     +62.49 +/- 1.75 orders
+  the same, each nanosecond counted once    +90.78 +/- 3.00 orders
   (BYND has the most: 0.7% of them)
 
-changes of the best price (24908959)
+changes of the best price: 24908959, at 24855078 different nanoseconds. Withdrawals: 82586423
   distance in time       after    before     extra
-  under 10 us            0.79%     0.70%     +0.10 +/- 0.02
-  10 us to 100 us       11.01%     2.86%     +8.15 +/- 0.26
-  100 us to 1 ms         7.73%     5.35%     +2.39 +/- 0.12
-  1 ms to 10 ms          5.46%     4.73%     +0.73 +/- 0.12
-  10 ms to 100 ms        4.27%     5.14%     -0.88 +/- 0.13
-  10 us to 1 ms         18.74%     8.21%    +10.54 +/- 0.26
-  extra for every 100 of them               +37.58 +/- 3.11 orders
-  the same without URTY                     +38.95 +/- 1.84 orders
+  under 10 us            0.71%     0.75%     -0.04 +/- 0.02
+  10 us to 100 us       11.13%     3.08%     +8.05 +/- 0.28
+  100 us to 1 ms         7.81%     5.75%     +2.05 +/- 0.13
+  1 ms to 10 ms          5.47%     5.09%     +0.39 +/- 0.13
+  10 ms to 100 ms        4.33%     5.53%     -1.20 +/- 0.14
+  10 us to 1 ms         18.94%     8.83%    +10.11 +/- 0.26
+  extra for every 100 of them               +33.52 +/- 2.84 orders
+  the same without URTY                     +34.74 +/- 1.76 orders
+  the same, each nanosecond counted once    +33.59 +/- 2.86 orders
   (URTY has the most: 4.0% of them)

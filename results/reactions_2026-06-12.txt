@@ -1,9 +1,10 @@
-333995461 orders withdrawn or replaced after more than 0.1 s, 9:35 to 15:55, all stocks.
+Orders withdrawn or replaced after more than 0.1 s, 9:35 to 15:55, all stocks.
 after:  withdrawn within that time after the last event of the same stock, % of them all
 before: withdrawn within that time before the next one, % of them all
 extra:  after minus before, with a 95% interval that treats each stock as one unit
+A withdrawal that moves the best price is left out of the second table.
 
-trades (25020416)
+trades: 25020416, at 15963890 different nanoseconds. Withdrawals: 333995461
   distance in time       after    before     extra
   under 10 us            0.30%     0.26%     +0.04 +/- 0.01
   10 us to 100 us        2.69%     0.72%     +1.97 +/- 0.14
@@ -13,16 +14,18 @@ trades (25020416)
   10 us to 1 ms          9.04%     2.61%     +6.43 +/- 0.39
   extra for every 100 of them               +85.89 +/- 19.94 orders
   the same without SPCX                     +97.34 +/- 2.90 orders
+  the same, each nanosecond counted once   +134.61 +/- 29.43 orders
   (SPCX has the most: 11.9% of them)
 
-changes of the best price (114591833)
+changes of the best price: 114591833, at 114380288 different nanoseconds. Withdrawals: 306544901
   distance in time       after    before     extra
-  under 10 us            2.23%     1.35%     +0.88 +/- 0.06
-  10 us to 100 us        9.23%     5.19%     +4.04 +/- 0.24
-  100 us to 1 ms        15.72%     7.70%     +8.02 +/- 0.35
-  1 ms to 10 ms          8.38%     8.39%     -0.01 +/- 0.17
-  10 ms to 100 ms        9.63%    13.26%     -3.63 +/- 0.29
-  10 us to 1 ms         24.95%    12.89%    +12.06 +/- 0.47
-  extra for every 100 of them               +35.16 +/- 1.85 orders
-  the same without QQQ                      +35.36 +/- 1.84 orders
+  under 10 us            2.05%     1.47%     +0.58 +/- 0.06
+  10 us to 100 us        9.40%     5.65%     +3.75 +/- 0.26
+  100 us to 1 ms        16.51%     8.39%     +8.12 +/- 0.39
+  1 ms to 10 ms          8.63%     9.14%     -0.51 +/- 0.19
+  10 ms to 100 ms        9.73%    14.45%     -4.71 +/- 0.32
+  10 us to 1 ms         25.91%    14.04%    +11.86 +/- 0.52
+  extra for every 100 of them               +31.73 +/- 1.84 orders
+  the same without QQQ                      +31.95 +/- 1.83 orders
+  the same, each nanosecond counted once    +31.79 +/- 1.84 orders
   (QQQ has the most: 1.2% of them)

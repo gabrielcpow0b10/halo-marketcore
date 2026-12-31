@@ -4,16 +4,20 @@
 
 ## Is the order book right?
 
-`itch_book` rebuilds the book of every stock and checks each execution of the regular session against price-time priority. On 2019-01-30:
+`itch_book` rebuilds the book of every stock and checks each execution of the regular session against price-time priority:
 
-| Check | Result |
-|---|---|
-| Executions at the best price in the book | 7,998,757 of 7,998,757 |
-| Executions of the first order in line | 7,991,725 (99.91%) |
-| Events that left a stock's book locked or crossed | 655 of 350,857,848 |
-| Bad references, or orders left at the end | 0 |
+| Day | Executions checked | At the best price in the book | Of the first order in line | Events that left a book locked or crossed |
+|---|---|---|---|---|
+| 2019-01-30 | 7,998,757 | all | 99.91% | 0 of 350,855,213 |
+| 2019-07-30 | 7,501,295 | all | 99.93% | 0 of 264,290,113 |
+| 2025-12-09 | 12,940,267 | all | 99.87% | 0 of 540,067,353 |
+| 2026-06-12 | 18,602,004 | all | 99.85% | 0 of 1,222,672,810 |
 
-The other 7,032 executions, at the best price but not of the first order in line, have no explanation here yet. Executions at a price different from the order's own (type C) are not checked.
+No day has a bad reference, or an order left at the end.
+
+- **Stopped stocks are not in the table.** A stock that is halted, or not open yet, still takes orders, so its buyers and sellers may cross. An auction opens it, and the feed then removes the orders it matched one by one, while the book is still crossed. The stock is back in the table once its book is no longer crossed. On the first day of trading of SpaceX, 6,052,300 events left such a book locked or crossed, and 290 executions were away from the best price in it.
+- **About one execution in a thousand is not of the first order in line.** It is at the best price. In 55 to 81% of these cases, depending on the day, the first in line is executed in the same nanosecond, which suggests that one incoming order took both and only the order of the messages differs. The rest has no explanation here yet.
+- Executions at a price different from the order's own (type C) are not checked.
 
 ## What happens after a fill?
 

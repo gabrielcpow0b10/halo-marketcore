@@ -15,6 +15,7 @@
 - `itch_book` checks a stock only while it is open for trading. The counts of stopped stocks are printed apart.
 - `itch_reactions` also counts the trades of one nanosecond once.
 - The analysis programs read the file in chunks of 8 MiB, the fastest reader of the benchmark on the Mac mini.
+- Tables of the four days from every analysis program. `tools/all_results.sh` writes them all again.
 - Fixed: `itch_show_adds` reported success on an incomplete file.
 - Fixed: the second table of `itch_reactions` counted a withdrawal that moves the price after the last change but not before the next one. Such a withdrawal is now left out, and the values between 10 us and 1 ms move by less than half a point. The table of trades is not affected.
 - Fixed: a file cut exactly between two messages, or one where time goes back, was accepted as a whole day.
