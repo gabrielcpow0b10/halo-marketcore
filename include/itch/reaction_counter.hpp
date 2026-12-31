@@ -18,29 +18,29 @@ public:
     using Bands = std::array<std::uint64_t, kLimits.size()>;
     struct Stock {
         std::uint64_t withdrawals = 0, events = 0;
+        std::uint64_t moments = 0;  // events, counting those at the same nanosecond once
         Bands after{}, before{};  // by the time to the nearest event on that side
     };
 
     ReactionCounter(std::uint64_t start, std::uint64_t stop)
         : start_(start), stop_(stop), stocks_(1 << 16), recent_(1 << 16) {}
 
-    // is_event: this withdrawal causes an event, so call on_event next. It is
-    // then neither before nor after that one.
-    void on_withdrawal(std::uint64_t now, std::uint16_t locate, bool is_event) {
-        if (now < start_ || now >= stop_) { return; }
+    void on_withdrawal(std::uint64_t now, std::uint16_t locate) {
+        if (!in_session(now)) { return; }
         ++stocks_[locate].withdrawals;
         Recent& r = recent_[locate];
         if (r.any_event) { count(stocks_[locate].after, now - r.event); }
         while (!r.withdrawals.empty() && now - r.withdrawals.front() >= kLimits.back()) { r.withdrawals.pop_front(); }
-        if (!is_event) { r.withdrawals.push_back(now); }
+        r.withdrawals.push_back(now);
     }
     void on_event(std::uint64_t now, std::uint16_t locate) {
         Recent& r = recent_[locate];
         for (const std::uint64_t w : r.withdrawals) { count(stocks_[locate].before, now - w); }
         r.withdrawals.clear();
+        stocks_[locate].events += in_session(now);
+        stocks_[locate].moments += in_session(now) && !(r.any_event && r.event == now);
         r.event = now;
         r.any_event = true;
-        stocks_[locate].events += now >= start_ && now < stop_;
     }
 
     const std::vector<Stock>& stocks() const { return stocks_; }  // by locate
@@ -51,6 +51,7 @@ private:
         bool any_event = false;
         std::deque<std::uint64_t> withdrawals;  // since the last event
     };
+    bool in_session(std::uint64_t now) const { return now >= start_ && now < stop_; }
     static void count(Bands& bands, std::uint64_t distance) {
         const auto at = std::upper_bound(kLimits.begin(), kLimits.end(), distance);
         if (at != kLimits.end()) { ++bands[static_cast<std::size_t>(at - kLimits.begin())]; }

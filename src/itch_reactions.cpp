@@ -54,18 +54,19 @@ void print(const char* name, const ReactionCounter& counter, std::size_t first, 
 // The same extra for every 100 events: a day with more events has more to react
 // to, even if each one matters as much as before. One stock may be left out.
 constexpr std::size_t kNone = 1 << 16;
-void print_per_event(const char* name, const ReactionCounter& counter, std::size_t left_out) {
+using Unit = std::uint64_t ReactionCounter::Stock::*;  // what counts as one event
+void print_per_event(const char* name, const ReactionCounter& counter, std::size_t left_out, Unit unit) {
     const auto& stocks = counter.stocks();
     const auto extra = [](const ReactionCounter::Stock& s) {  // from 10 us to 1 ms
         return static_cast<double>(s.after[1] + s.after[2]) - static_cast<double>(s.before[1] + s.before[2]);
     };
     double events = 0, sum = 0, var = 0;
     for (std::size_t i = 0; i < stocks.size(); ++i) {
-        if (i != left_out) { events += static_cast<double>(stocks[i].events); sum += extra(stocks[i]); }
+        if (i != left_out) { events += static_cast<double>(stocks[i].*unit); sum += extra(stocks[i]); }
     }
     if (events == 0) { return; }
     for (std::size_t i = 0; i < stocks.size(); ++i) {
-        const double pull = extra(stocks[i]) - sum / events * static_cast<double>(stocks[i].events);
+        const double pull = extra(stocks[i]) - sum / events * static_cast<double>(stocks[i].*unit);
         if (i != left_out) { var += pull * pull; }
     }
     std::printf("  %-38s %+9.2f +/- %.2f orders\n", name, 100 * sum / events, 196 * std::sqrt(var) / events);
@@ -74,9 +75,10 @@ void print_per_event(const char* name, const ReactionCounter& counter, std::size
 using Symbols = std::vector<std::string>;
 
 void print(const char* title, const ReactionCounter& counter, const Symbols& symbols) {
-    unsigned long long events = 0;
-    for (const auto& s : counter.stocks()) { events += s.events; }
-    std::printf("\n%s (%llu)\n  %-18s %9s %9s %9s\n", title, events, "distance in time", "after", "before", "extra");
+    unsigned long long events = 0, moments = 0, withdrawals = 0;
+    for (const auto& s : counter.stocks()) { events += s.events; moments += s.moments; withdrawals += s.withdrawals; }
+    std::printf("\n%s: %llu, at %llu different nanoseconds. Withdrawals: %llu\n", title, events, moments, withdrawals);
+    std::printf("  %-18s %9s %9s %9s\n", "distance in time", "after", "before", "extra");
     print("under 10 us", counter, 0, 0);
     print("10 us to 100 us", counter, 1, 1);
     print("100 us to 1 ms", counter, 2, 2);
@@ -85,12 +87,14 @@ void print(const char* title, const ReactionCounter& counter, const Symbols& sym
     // Without the first band: an order replaced at a price that trades at once
     // is a withdrawal just before a trade.
     print("10 us to 1 ms", counter, 1, 2);
-    print_per_event("extra for every 100 of them", counter, kNone);
+    print_per_event("extra for every 100 of them", counter, kNone, &ReactionCounter::Stock::events);
     const auto& stocks = counter.stocks();
     const auto most = std::max_element(stocks.begin(), stocks.end(),
                                        [](const auto& a, const auto& b) { return a.events < b.events; });
     const auto at = static_cast<std::size_t>(most - stocks.begin());
-    print_per_event(("the same without " + symbols[at]).c_str(), counter, at);
+    print_per_event(("the same without " + symbols[at]).c_str(), counter, at, &ReactionCounter::Stock::events);
+    // One large order that takes several waiting ones is several trades at once.
+    print_per_event("the same, each nanosecond counted once", counter, kNone, &ReactionCounter::Stock::moments);
     if (events != 0) {
         std::printf("  (%s has the most: %.1f%% of them)\n", symbols[at].c_str(),
                     100 * static_cast<double>(most->events) / static_cast<double>(events));
@@ -155,8 +159,9 @@ int main(int argc, char** argv) {
         if (!decoded) { ++malformed; }
         const bool moved = best(market.book(locate)) != before;
         if (withdrawn) {
-            trades.on_withdrawal(now, locate, false);
-            prices.on_withdrawal(now, locate, moved);
+            trades.on_withdrawal(now, locate);
+            // One that moves the price is the event itself, neither before nor after it.
+            if (!moved) { prices.on_withdrawal(now, locate); }
         }
         if (trade) { trades.on_event(now, locate); }
         if (moved) { prices.on_event(now, locate); }
@@ -167,13 +172,11 @@ int main(int argc, char** argv) {
         return 1;
     }
 
-    unsigned long long withdrawals = 0;
-    for (const auto& s : trades.stocks()) { withdrawals += s.withdrawals; }
-    std::printf("%llu orders withdrawn or replaced after more than 0.1 s, 9:35 to 15:55, all stocks.\n"
+    std::printf("Orders withdrawn or replaced after more than 0.1 s, 9:35 to 15:55, all stocks.\n"
                 "after:  withdrawn within that time after the last event of the same stock, %% of them all\n"
                 "before: withdrawn within that time before the next one, %% of them all\n"
-                "extra:  after minus before, with a 95%% interval that treats each stock as one unit\n",
-                withdrawals);
+                "extra:  after minus before, with a 95%% interval that treats each stock as one unit\n"
+                "A withdrawal that moves the best price is left out of the second table.\n");
     print("trades", trades, symbols);
     print("changes of the best price", prices, symbols);
     return 0;

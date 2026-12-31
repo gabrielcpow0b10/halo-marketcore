@@ -24,6 +24,18 @@ def frame(message):
     return struct.pack(">H", len(message)) + message
 
 
+def add(time, ref, side, shares, price):
+    return make_sample.header(b"A", time) + struct.pack(">QcI8sI", ref, side, shares, b"SAMPLE  ", price)
+
+
+def execute(time, ref, shares):
+    return make_sample.header(b"E", time) + struct.pack(">QIQ", ref, shares, 1)
+
+
+def delete(time, ref):
+    return make_sample.header(b"D", time) + struct.pack(">Q", ref)
+
+
 def run(directory, program, path):
     if program == "itch_count":
         with open(path, "rb") as f:
@@ -44,33 +56,44 @@ def planted_spike():
         born = make_sample.OPEN + i * 10**6
         extra = i % 20 == 0
         died = born + (30_050_000 if extra else 5_000_000 + (i * 7_919_333) % 55_000_000)
-        out.append((born, make_sample.header(b"A", born)
-                    + struct.pack(">QcI8sI", i + 1, b"B", 100, b"SAMPLE  ", 10_000)))
-        out.append((died, make_sample.header(b"D", died) + struct.pack(">Q", i + 1)))
+        out.append((born, add(born, i + 1, b"B", 100, 10_000)))
+        out.append((died, delete(died, i + 1)))
     out.sort(key=lambda m: m[0])
     return b"".join(frame(message) for _, message in out)
 
 
 def planted_reactions():
-    """1000 trades, 4 s apart. One order in four leaves 50 us after a trade, and
-    the others far from any. The best price never moves."""
-    out = []
-    def add(t, ref, shares):
-        out.append(make_sample.header(b"A", t) + struct.pack(">QcI8sI", ref, b"B", shares, b"SAMPLE  ", 10_000))
-    def delete(t, ref):
-        out.append(make_sample.header(b"D", t) + struct.pack(">Q", ref))
-    start = make_sample.OPEN + 10 * 60 * 10**9
-    add(start - 10**9, 1, 1_000_000)  # served by every trade
+    """1000 trades, 4 s apart, each in two messages. One order in four leaves 50 us
+    after a trade, and the others far from any. The best price never moves."""
+    start, second = make_sample.OPEN + 600 * 10**9, 10**9
+    out = [add(start - second, 1, b"B", 1_000_000, 10_000)]  # served by every trade
     for i in range(1000):
-        t, a, b = start + i * 4 * 10**9, 2 * i + 2, 2 * i + 3
-        add(t, a, 100)
-        add(t, b, 100)
-        out.append(make_sample.header(b"E", t + 10**9) + struct.pack(">QIQ", 1, 10, i + 1))
+        t, a, b, young = start + 4 * i * second, 3 * i + 2, 3 * i + 3, 3 * i + 4
+        trade = t + second
+        out += [add(t, a, b"B", 100, 10_000), add(t, b, b"B", 100, 10_000)]
+        # Too young to count, so it must not look like a reaction.
+        out.append(add(trade - 50 * 10**6, young, b"B", 100, 10_000))
+        out += [execute(trade, 1, 10), execute(trade, 1, 10)]
+        out.append(delete(trade + 50_000, young))
         if i % 2 == 0:
-            delete(t + 10**9 + 50_000, a)
-        delete(t + 2 * 10**9, b)
+            out.append(delete(trade + 50_000, a))
+        out.append(delete(t + 2 * second, b))
         if i % 2 == 1:
-            delete(t + 2 * 10**9, a)
+            out.append(delete(t + 2 * second, a))
+    out.append(delete(make_sample.CLOSE, 1))
+    return b"".join(map(frame, out))
+
+
+def planted_moves():
+    """The two best orders leave 50 us apart, 1000 times. Each of them moves the
+    price itself, so nobody reacted. A third order leaves far from both."""
+    start, second = make_sample.OPEN + 600 * 10**9, 10**9
+    out = [add(start - second, 1, b"B", 100, 10_000)]  # stays all day
+    for i in range(1000):
+        t, a = start + 4 * i * second, 3 * i + 2
+        out += [add(t, a + n, b"B", 100, 10_000 + 100 * n) for n in range(3)]
+        out += [delete(t + second, a + 2), delete(t + second + 50_000, a + 1), delete(t + 2 * second, a)]
+    out.append(delete(make_sample.CLOSE, 1))
     return b"".join(map(frame, out))
 
 
@@ -128,11 +151,16 @@ def main():
 
         path.write_bytes(planted_reactions())
         p = run(directory, "itch_reactions", path)
-        rows = re.findall(r"10 us to 100 us +([\d.]+)% +([\d.]+)% +([+-][\d.]+)", p.stdout)
+        band = re.compile(r"10 us to 100 us +([\d.]+)% +([\d.]+)% +([+-][\d.]+)")
         planted, nothing = ("25.00", "0.00", "+25.00"), ("0.00", "0.00", "+0.00")
-        check(re.search(r"for every 100 of them +\+50\.00 ", p.stdout) is not None,
-              f"planted reactions: itch_reactions printed {p.stdout}")
-        check(rows == [planted, nothing], f"planted reactions: itch_reactions printed {p.stdout}{p.stderr}")
+        per_100 = re.findall(r"(?:of them|counted once) +([+-][\d.]+) ", p.stdout)
+        check(band.findall(p.stdout) == [planted, nothing] and per_100 == ["+25.00", "+50.00", "+0.00", "+0.00"],
+              f"planted reactions: itch_reactions printed {p.stdout}{p.stderr}")
+
+        path.write_bytes(planted_moves())
+        p = run(directory, "itch_reactions", path)
+        check(band.findall(p.stdout)[-1:] == [nothing] and "Withdrawals: 1000\n" in p.stdout,
+              f"planted moves: itch_reactions printed {p.stdout}{p.stderr}")
 
         path.write_bytes(small_book())
         p = subprocess.run([directory / "itch_book", path, "SAMPLE"], capture_output=True, text=True)

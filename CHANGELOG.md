@@ -11,8 +11,10 @@
 - `itch_withdraw` compares rules for leaving the line: a plain timer against watching the orders in front leave or be bought.
 - `itch_reactions` measures how many orders are withdrawn right after a trade or a change of the best price, against right before it.
 - `run_bench.py --cold` empties the file cache before every run, and the readers were timed on a second machine.
+- `itch_reactions` also counts the trades of one nanosecond once.
 - The analysis programs read the file in chunks of 8 MiB, the fastest reader of the benchmark on the Mac mini.
 - Fixed: `itch_show_adds` reported success on an incomplete file.
+- Fixed: the second table of `itch_reactions` counted a withdrawal that moves the price after the last change but not before the next one. Such a withdrawal is now left out, and the values between 10 us and 1 ms move by less than half a point. The table of trades is not affected.
 
 ## 0.1.0 (2026-12-25)
 
