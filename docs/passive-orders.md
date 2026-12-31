@@ -21,7 +21,7 @@ No day has a bad reference, or an order left at the end.
 
 ## What happens after a fill?
 
-`itch_fills` and `itch_withdraw` place imaginary orders at the back of the real queue, one to buy and one to sell, in stocks whose spread is one cent. Each waits up to one minute. If it fills, the price paid is compared with the middle price 10 seconds later.
+`itch_fills` and `itch_withdraw` place simulated orders, which the programs call imaginary, at the back of the real queue, one to buy and one to sell, in stocks whose spread is one cent. Each waits up to one minute. If it fills, the price paid is compared with the middle price 10 seconds later.
 
 | Day | Orders | Filled | Followed by a worse price | After the fill, cents per share |
 |---|---|---|---|---|
@@ -30,11 +30,11 @@ No day has a bad reference, or an order left at the end.
 | 2025-12-09 | 1,386,618 | 23.3% | 69.1% | -0.412 ± 0.007 |
 | 2026-06-12 | 1,269,878 | 28.6% | 65.3% | -0.341 ± 0.008 |
 
-This is adverse selection: an order to buy fills most easily when the price is about to fall. A fill is counted only when somebody behind the order was served, which misses some. Counting every doubtful case as a fill moves the 69 to 70% of the first three days to about 68%.
+This is adverse selection: an order to buy fills most easily when the price is about to fall. A fill is counted only when somebody behind the order was served, which misses some. Counting every doubtful case as a fill moves the 69 to 70% of the first three days to about 68%, and the 65% of the last to about 65%.
 
 ## What is reacting faster worth?
 
-Can an order see it coming and leave? The warning tested here: 25% of the shares in front were executed within 0.1 s. The rule is the same everywhere and only the time to get out changes. Cents saved per share, against staying:
+Can an order see it coming and leave? The warning tested here: 25% of the shares in front were executed within 0.1 s. The rule is the same everywhere and only the time to get out changes. Cents saved per filled share, against staying:
 
 | Time to get out | 2019-01-30 | 2019-07-30 | 2025-12-09 | 2026-06-12 |
 |---|---|---|---|---|
@@ -47,10 +47,11 @@ Can an order see it coming and leave? The warning tested here: 25% of the shares
 
 ![Cents saved against the time to get out of the line](../results/reaction_time.png)
 
-- **The warning is worth something only to a fast reader.** At 300 µs about a quarter of the benefit is left, and at 1 ms almost none.
+- **The warning is worth something only to a fast reader.** At 300 µs, 25 to 30% of the benefit at 1 µs is left, and at 1 ms almost none.
+- **Leaving also gives up fills.** At 1 µs the order is filled in 17, 14, 16 and 21% of the cases, against 30, 26, 23 and 29% for one that stays. The table compares only the fills that remain. What a missed fill costs depends on why somebody wanted to trade, and is not counted.
 - **It makes the loss smaller, not positive.** Every rule tested still loses money on average, before any fee or rebate.
 - **The first idea failed.** Leaving when the orders in front are withdrawn does worse than staying, on all four days.
 
 The rule was chosen on 2019-01-30. For the last day, [five predictions](../results/prediction_2026-06-12.md) were committed before the run: four held and one missed by 0.7 points.
 
-**Limits:** the imaginary orders are assumed to be small and to change nobody's behavior. Only spreads of one cent are covered, and 10 seconds is a choice. Fees and rebates are not included. The time to get out is counted from the exchange's timestamp, so in practice it has to include the network in both directions. Intervals treat each stock as one unit and describe one day; days differ by more. The results do not show that anybody had better information: a price can also move because the queue ran out.
+**Limits:** the simulated orders are assumed to be small and to change nobody's behavior. Only spreads of one cent are covered, and 10 seconds is a choice. All prices are those of the book of Nasdaq; other exchanges may show better ones. Some orders joined the line of a stock that was stopped, where nobody can trade: 8 of 2.3 million cases. Fees and rebates are not included. The time to get out is counted from the exchange's timestamp, so in practice it has to include the network in both directions. Intervals treat each stock as one unit, so a move of the whole market at once can make them too narrow. Grouping the orders also by five minutes of the day makes those of the cents after a fill up to almost three times wider (0.008 to 0.022 in June 2026), and those of the reaction times at most 0.002 cents wider. Intervals describe one day, and days differ by more. The results do not show that anybody had better information: a price can also move because the queue ran out.

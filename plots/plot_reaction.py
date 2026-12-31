@@ -20,10 +20,11 @@ INK, MUTED = "#1b2430", "#5a6675"
 
 
 def read_saved(path):
-    """Return cents saved per share and half its interval, in the order of RULES."""
+    """Return cents saved per filled share and half its interval, in the order of RULES."""
     with open(path) as f:
         text = f.read()
-    rows = [re.search("^" + re.escape(name) + r" .* ([+-][\d.]+) \+/- ([\d.]+)$", text, re.M) for name in RULES.values()]
+    rows = [re.search("^" + re.escape(name) + r" .* ([+-][\d.]+) \+/- ([\d.]+)$", text, re.M)
+            for name in RULES.values()]
     return [float(r[1]) for r in rows], [float(r[2]) for r in rows]
 
 
@@ -43,7 +44,7 @@ ax.set_xscale("log")
 ax.set_xticks(x, ["1 µs", "10 µs", "30 µs", "100 µs", "300 µs", "1 ms"])
 ax.minorticks_off()
 ax.set_xlabel("Time to get out of the line after the warning", fontsize=13, color=INK)
-ax.set_ylabel("Cents saved per share, against staying", fontsize=13, color=INK)
+ax.set_ylabel("Cents saved per filled share, against staying", fontsize=13, color=INK)
 ax.tick_params(labelsize=12, colors=MUTED, length=0)
 ax.grid(axis="y", color="#e4e9ef")
 ax.set_axisbelow(True)

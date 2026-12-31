@@ -2,7 +2,7 @@
 
 [Back to the README](../README.md)
 
-**Input:** NASDAQ TotalView-ITCH 5.0 sample file for 2019-01-30 (11.2 GB uncompressed, 368,366,634 messages).
+**Input:** Nasdaq TotalView-ITCH 5.0 sample file for 2019-01-30 (11.2 GB uncompressed, 368,366,634 messages).
 **Machines:** a Mac mini (Apple M4, 16 GB of memory, macOS, Apple clang 21) and a Ryzen 7 8745HS (32 GB, Ubuntu 26.04, GCC 15.2). Release builds of the same source.
 **Method:** 10 rounds after a discarded warm-up; every round runs all readers once in random order. Times are wall-clock, shown as mean ± 95% confidence interval (Student t).
 
@@ -49,7 +49,7 @@ Processor, disk, system and compiler all change between the two machines, so thi
 
 Raw timings: `bench/results_m4_cold.csv`, `bench/results_ryzen.csv` and `bench/results_ryzen_cold.csv`, each with its `.json`.
 
-**Same answers.** On January 30, 2019, `itch_reactions` and `itch_withdraw` print exactly the same text on both machines as the files in `results/`, byte for byte.
+**Same answers.** For January 30, 2019, both machines write every table exactly as it is in `results/`, byte for byte.
 
 ## The day at a glance
 

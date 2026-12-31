@@ -3,10 +3,11 @@
 //
 // An imaginary order is filled when somebody trades with an order that arrived
 // after it at the same price, or at a price that is worse for the other side.
-// That is certain, but it misses some fills: when the last order in front is
-// executed, the other side may have wanted more shares, and the feed does not
-// say. The generous rule counts all of those as fills. The truth is between.
-// It is assumed to be small: nobody reacts to it.
+// That follows from price-time priority, which 99.9% of the executions respect.
+// But it misses some fills: when the last order in front is executed, the other
+// side may have wanted more shares, and the feed does not say. The generous rule
+// counts all of those as fills. The truth is between. The order is assumed to be
+// small: nobody reacts to it.
 #pragma once
 #include <array>
 #include <limits>
