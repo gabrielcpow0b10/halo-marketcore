@@ -41,6 +41,7 @@ inline std::optional<AddOrder> parse_add_order(Bytes m) {
     if (!a && !f) { return std::nullopt; }
     if (m[19] != 'B' && m[19] != 'S') { return std::nullopt; }
     const unsigned char* p = m.data();
+    if (read_be<4>(p + 20) == 0) { return std::nullopt; }  // an order for no shares
     std::string_view stock(reinterpret_cast<const char*>(p + 24), 8);
     stock = stock.substr(0, stock.find_last_not_of(' ') + 1);
     return AddOrder{

@@ -15,8 +15,9 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "tools")
 import make_sample  # noqa: E402
 
 READERS = ("itch_count", "itch_count_mmap", "itch_count_chunked")
-CHECKERS = ("itch_decode_check", "itch_lifetimes", "itch_spikes", "itch_book", "itch_fills", "itch_withdraw",
-            "itch_reactions")
+BOOKS = ("itch_book", "itch_fills", "itch_withdraw", "itch_reactions")
+FOLLOWERS = ("itch_lifetimes", "itch_spikes") + BOOKS  # these know which orders are waiting
+CHECKERS = ("itch_decode_check",) + FOLLOWERS
 CHUNK = 8 << 20  # bytes per read() in itch_count_chunked
 
 
@@ -98,14 +99,14 @@ def planted_moves():
 
 
 def small_book():
-    """Five messages before the open. Then: buy 100 at $10.00, sell 120 at $10.05."""
-    t = make_sample.OPEN - 10**9
-    def add(ref, side, shares, price):
-        return make_sample.header(b"A", t) + struct.pack(">QcI8sI", ref, side, shares, b"SAMPLE  ", price)
+    """Five messages before the open. Then: buy 100 at $10.00, sell 120 at $10.05.
+    In the middle of the session somebody buys at $10.02."""
+    t, after = make_sample.OPEN - 10**9, make_sample.CLOSE + 10**9
+    middle = (make_sample.OPEN + make_sample.CLOSE) // 2  # 12:45
     return b"".join(map(frame, [
-        add(1, b"B", 100, 100_000), add(2, b"S", 200, 100_500), add(3, b"B", 50, 100_200),
-        make_sample.header(b"E", t) + struct.pack(">QIQ", 2, 80, 1),
-        make_sample.header(b"D", t) + struct.pack(">Q", 3)]))
+        add(t, 1, b"B", 100, 100_000), add(t, 2, b"S", 200, 100_500), add(t, 3, b"B", 50, 100_200),
+        execute(t, 2, 80), delete(t, 3), add(middle, 4, b"B", 70, 100_200),
+        delete(after, 1), delete(after, 2), delete(after, 4)]))
 
 
 def main():
@@ -165,9 +166,11 @@ def main():
         path.write_bytes(small_book())
         p = subprocess.run([directory / "itch_book", path, "SAMPLE"], capture_output=True, text=True)
         rows = [line.split() for line in p.stdout.splitlines() if re.match(r"\d\d:\d\d ", line)]
-        check(len(rows) == 14 and all(r[1:] == ["10.0000", "100", "10.0500", "120", "0.0500"] for r in rows),
+        morning = ["10.0000", "100", "10.0500", "120", "0.0500"]
+        afternoon = ["10.0200", "70", "10.0500", "120", "0.0300"]
+        check([r[1:] for r in rows] == [morning] * 7 + [afternoon] * 7,
               f"small book: itch_book printed {p.stdout}{p.stderr}")
-        check("average spread: $0.0500" in p.stdout, "small book: wrong average spread")
+        check("average spread: $0.0400" in p.stdout, "small book: wrong average spread")
         p = subprocess.run([directory / "itch_book", path, "NOSUCH"], capture_output=True, text=True)
         check(p.returncode == 1, "itch_book accepted an unknown symbol")
 
@@ -185,6 +188,20 @@ def main():
             # No order of this symbol, so the viewer reads to the end.
             p = subprocess.run([directory / "itch_show_adds", path, "NOSUCH"], capture_output=True, text=True)
             check(p.returncode == 1, f"{name}: itch_show_adds exited with {p.returncode}")
+
+        # Every message here is whole and well formed, but the day is not.
+        t = make_sample.OPEN
+        one, two = add(t + 2, 1, b"B", 100, 10_000), add(t + 1, 2, b"B", 100, 10_000)
+        impossible = {
+            "cut between two messages": (FOLLOWERS, [one]),
+            "time goes back": (BOOKS, [one, two, delete(t + 3, 1), delete(t + 3, 2)]),
+            "order for no shares": (CHECKERS, [add(t, 1, b"B", 0, 10_000), delete(t + 1, 1)]),
+        }
+        for name, (programs, messages) in impossible.items():
+            path.write_bytes(b"".join(map(frame, messages)))
+            for program in programs:
+                p = run(directory, program, path)
+                check(p.returncode == 1, f"{name}: {program} exited with {p.returncode}")
 
     for text in failures:
         print("FAIL", text)

@@ -98,7 +98,8 @@ bool replay(const char* path, const std::vector<QueueProbes::Plan>& plans, OnRes
         if (!decoded) { ++malformed; }
     }
     std::fclose(f);
-    if (market.errors().total() != 0 || malformed != 0 || reader.end() != ReadEnd::Clean) {
+    // On a whole day every order ends, so one left over means that part is missing.
+    if (market.errors().total() != 0 || malformed != 0 || market.live() != 0 || reader.end() != ReadEnd::Clean) {
         std::fprintf(stderr, "error: bad or incomplete input, no results written\n");
         return false;
     }

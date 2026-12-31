@@ -28,7 +28,7 @@ It reads every order message of a trading day (NASDAQ TotalView-ITCH 5.0), puts 
 - **Every measured gain or time carries a 95% interval.**
 - **Ideas that failed stay in.** Leaving the queue when the orders in front are withdrawn looked sensible, and does worse than staying on all four days.
 - **Two machines, the same answers.** An Apple M4 with Clang and a Ryzen with GCC print the same reaction and withdrawal tables for January 30, 2019, byte for byte.
-- **Damaged input stops the program.** Every order must be accounted for before any result is written.
+- **A damaged or incomplete day stops the program.** Every order must be followed to its end before any result about orders is written.
 
 ## How it works
 

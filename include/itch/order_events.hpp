@@ -57,6 +57,7 @@ inline std::optional<OrderDelete> parse_order_delete(Bytes m) {
 inline std::optional<OrderReplace> parse_order_replace(Bytes m) {
     if (m.size() != 35 || m[0] != 'U') { return std::nullopt; }
     const unsigned char* p = m.data();
+    if (read_u32(p + 27) == 0) { return std::nullopt; }  // an order for no shares
     return OrderReplace{read_be<6>(p + 5), read_be<8>(p + 11), read_be<8>(p + 19),
                         read_u32(p + 27), read_u32(p + 31)};
 }

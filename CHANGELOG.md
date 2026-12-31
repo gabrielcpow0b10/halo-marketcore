@@ -15,6 +15,8 @@
 - The analysis programs read the file in chunks of 8 MiB, the fastest reader of the benchmark on the Mac mini.
 - Fixed: `itch_show_adds` reported success on an incomplete file.
 - Fixed: the second table of `itch_reactions` counted a withdrawal that moves the price after the last change but not before the next one. Such a withdrawal is now left out, and the values between 10 us and 1 ms move by less than half a point. The table of trades is not affected.
+- Fixed: a file cut exactly between two messages, or one where time goes back, was accepted as a whole day.
+- Fixed: `itch_fills` divided by zero when both sides of the book held orders for no shares. Such orders are now rejected.
 
 ## 0.1.0 (2026-12-25)
 

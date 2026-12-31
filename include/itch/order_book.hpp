@@ -56,8 +56,9 @@ public:
         std::uint64_t unknown_ref = 0;      // event for an order never seen
         std::uint64_t duplicate_ref = 0;    // two births with the same reference
         std::uint64_t too_many_shares = 0;  // removed more shares than were left
+        std::uint64_t out_of_order = 0;     // event earlier than the one before it
 
-        std::uint64_t total() const { return unknown_ref + duplicate_ref + too_many_shares; }
+        std::uint64_t total() const { return unknown_ref + duplicate_ref + too_many_shares + out_of_order; }
     };
 
     explicit Market(std::size_t expected_live = 0) : books_(1 << 16) { orders_.reserve(expected_live); }
@@ -66,10 +67,12 @@ public:
 
     // A bad event is counted in errors() and changes nothing else.
     void add(const AddOrder& a) {
+        if (!in_order(a.timestamp)) { return; }
         insert(a.timestamp, a.order_ref, a.price, a.shares, a.locate, a.side == 'B');
     }
 
     std::optional<Execution> execute(const OrderExecuted& e) {
+        if (!in_order(e.timestamp)) { return std::nullopt; }
         const auto it = find(e.order_ref, e.shares);
         if (it == orders_.end()) { return std::nullopt; }
         const RestingOrder& o = it->second;
@@ -81,15 +84,18 @@ public:
         return result;
     }
     void cancel(const OrderCancel& x) {
+        if (!in_order(x.timestamp)) { return; }
         const auto it = find(x.order_ref, x.shares);
         if (it != orders_.end()) { take(it, x.shares); }
     }
     void remove(const OrderDelete& d) {
+        if (!in_order(d.timestamp)) { return; }
         const auto it = find(d.order_ref, 0);
         if (it != orders_.end()) { take(it, it->second.shares); }
     }
     // The new order goes to the back of the line, even at the same price.
     void replace(const OrderReplace& u) {
+        if (!in_order(u.timestamp)) { return; }
         if (orders_.contains(u.new_ref)) { ++errors_.duplicate_ref; return; }
         const auto it = find(u.old_ref, 0);
         if (it == orders_.end()) { return; }
@@ -112,6 +118,12 @@ public:
 
 private:
     using Orders = std::unordered_map<std::uint64_t, RestingOrder>;
+
+    bool in_order(std::uint64_t time) {
+        if (time < now_) { ++errors_.out_of_order; return false; }
+        now_ = time;
+        return true;
+    }
 
     Orders::iterator find(std::uint64_t ref, std::uint32_t shares) {
         const auto it = orders_.find(ref);
@@ -159,6 +171,7 @@ private:
     Orders orders_;            // its elements never move in memory
     std::vector<Book> books_;  // one per stock locate
     std::uint64_t arrivals_ = 0;
+    std::uint64_t now_ = 0;    // time of the last event
     Errors errors_;
 };
 

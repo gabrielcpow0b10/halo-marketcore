@@ -145,7 +145,7 @@ int main(int argc, char** argv) {
     std::printf("input: %s\n", itch::describe(reader.end()));
     const bool ok = total == tracker.born() && err.total() == 0 && malformed == 0;
     std::printf("accounting: %s\n", ok ? "OK" : "DOES NOT ADD UP");
-    if (!ok || reader.end() != itch::ReadEnd::Clean) {
+    if (!ok || tracker.live() != 0 || reader.end() != itch::ReadEnd::Clean) {
         std::fprintf(stderr, "error: bad or incomplete input, no results written\n");
         return 1;
     }

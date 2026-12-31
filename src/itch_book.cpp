@@ -175,10 +175,11 @@ int main(int argc, char** argv) {
 
     const auto& err = market.errors();
     std::printf("orders left at the end: %llu\n", ull(market.live()));
-    std::printf("errors: %llu unknown, %llu duplicate, %llu too many shares, %llu malformed\n",
-                ull(err.unknown_ref), ull(err.duplicate_ref), ull(err.too_many_shares), ull(malformed));
+    std::printf("errors: %llu unknown, %llu duplicate, %llu too many shares, %llu out of order, %llu malformed\n",
+                ull(err.unknown_ref), ull(err.duplicate_ref), ull(err.too_many_shares), ull(err.out_of_order),
+                ull(malformed));
     std::printf("input: %s\n", itch::describe(reader.end()));
-    if (err.total() != 0 || malformed != 0 || reader.end() != itch::ReadEnd::Clean) {
+    if (err.total() != 0 || malformed != 0 || market.live() != 0 || reader.end() != itch::ReadEnd::Clean) {
         std::fprintf(stderr, "error: bad or incomplete input, no results written\n");
         return 1;
     }

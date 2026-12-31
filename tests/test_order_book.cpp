@@ -63,6 +63,22 @@ TEST(OrderBook, StocksDoNotMix) {
     EXPECT_FALSE(m.book(2).two_sided());
 }
 
+TEST(OrderBook, TimeOnlyGoesForward) {
+    Market m;
+    m.add({1, 50, 1, 'B', 10, "AAPL", 100});
+    EXPECT_EQ(m.order(1)->time, 50u);
+    m.replace({50, 1, 2, 10, 100});  // the same moment is fine
+    EXPECT_EQ(m.errors().total(), 0u);
+    m.add({1, 49, 3, 'B', 10, "AAPL", 100});
+    m.replace({49, 2, 4, 10, 100});
+    m.cancel({49, 2, 5});
+    m.remove({49, 2});
+    EXPECT_FALSE(m.execute({49, 2, 5}).has_value());
+    EXPECT_EQ(m.errors().out_of_order, 5u);
+    EXPECT_EQ(m.live(), 1u);
+    EXPECT_EQ(m.order(2)->shares, 10u);
+}
+
 TEST(OrderBook, BadEventsAreCountedAndChangeNothing) {
     Market m;
     m.add(order(1, 'B', 100, 10));

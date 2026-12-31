@@ -99,4 +99,12 @@ TEST(OrderEvents, RejectWrongSizeOrType) {
     EXPECT_FALSE(itch::parse_order_replace(header('U')).has_value());
 }
 
+TEST(OrderReplace, RejectsAnOrderForNoShares) {
+    Buffer u = header('U');
+    put(u, kRef + 1, 8);
+    put(u, 0, 4);
+    put(u, 1'632'600, 4);
+    EXPECT_FALSE(itch::parse_order_replace(u).has_value());
+}
+
 }  // namespace

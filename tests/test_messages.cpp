@@ -42,6 +42,9 @@ TEST(AddOrder, RejectsMalformedMessages) {
     bad = kAdd;
     bad[19] = 'X';
     EXPECT_FALSE(itch::parse_add_order(bad).has_value());
+    bad = kAdd;
+    bad[23] = 0;  // no shares
+    EXPECT_FALSE(itch::parse_add_order(bad).has_value());
 }
 
 }  // namespace

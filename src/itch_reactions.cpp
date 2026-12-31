@@ -167,7 +167,7 @@ int main(int argc, char** argv) {
         if (moved) { prices.on_event(now, locate); }
     }
     std::fclose(f);
-    if (market.errors().total() != 0 || malformed != 0 || reader.end() != itch::ReadEnd::Clean) {
+    if (market.errors().total() != 0 || malformed != 0 || market.live() != 0 || reader.end() != itch::ReadEnd::Clean) {
         std::fprintf(stderr, "error: bad or incomplete input, no results written\n");
         return 1;
     }

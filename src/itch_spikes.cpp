@@ -65,8 +65,9 @@ bool walk(const char* path, std::uint64_t& orders, OnMessage on_message, OnWithd
     }
     std::fclose(f);
     orders = tracker.born() - replaced;
-    if (reader.end() != itch::ReadEnd::Clean || malformed != 0 || tracker.errors().total() != 0) {
-        std::fprintf(stderr, "error: bad or incomplete input\n");
+    if (tracker.errors().total() != 0 || malformed != 0 || tracker.live() != 0 ||
+        reader.end() != itch::ReadEnd::Clean) {
+        std::fprintf(stderr, "error: bad or incomplete input, no results written\n");
         return false;
     }
     return true;
