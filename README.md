@@ -27,6 +27,7 @@ It reads every order message of a trading day (NASDAQ TotalView-ITCH 5.0), puts 
 - **Rules are chosen on one day and tested on others,** from 2019 to 2026.
 - **Every measured gain or time carries a 95% interval.**
 - **Ideas that failed stay in.** Leaving the queue when the orders in front are withdrawn looked sensible, and does worse than staying on all four days.
+- **Every table is computed twice.** A second engine in Python, slow and with no shared code, must give the same numbers on random days.
 - **Two machines, the same answers.** An Apple M4 with Clang and a Ryzen with GCC print the same reaction and withdrawal tables for January 30, 2019, byte for byte.
 - **A damaged or incomplete day stops the program.** Every order must be followed to its end before any result about orders is written.
 
@@ -48,7 +49,7 @@ flowchart LR
 |---|---|
 | `include/itch/` | The engine: message reader, decoders, order book, lifetime tracker, simulated orders |
 | `src/` | One small program per question |
-| `tests/` | Unit tests, a random comparison of the book with a simpler one, and runs on damaged files |
+| `tests/` | Unit tests, the second engine that computes every table again, and runs on damaged files |
 | `results/`, `plots/`, `bench/` | Every table and figure, with the scripts that make them |
 
 ## Quick start

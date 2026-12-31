@@ -61,4 +61,8 @@ if(BUILD_TESTING)
   add_test(NAME Programs.AgreeOnGeneratedFiles
            COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_programs.py
                    $<TARGET_FILE_DIR:itch_count>)
+  # Computes every table a second time, with a slow engine that shares no code.
+  add_test(NAME Programs.AgreeWithTheSlowEngine
+           COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_slow_engine.py
+                   $<TARGET_FILE_DIR:itch_count>)
 endif()
