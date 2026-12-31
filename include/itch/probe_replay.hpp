@@ -4,17 +4,12 @@
 #include <cstdio>
 #include "itch/message_reader.hpp"
 #include "itch/queue_probe.hpp"
+#include "itch/times.hpp"
 
 namespace itch {
 
-inline constexpr std::uint64_t kSecond = 1'000'000'000;
-inline constexpr std::uint64_t kMinute = 60 * kSecond;
-inline constexpr std::uint64_t kClose = 16 * 60 * kMinute;
-
-// One minute in line, judged 10 s after a fill, spread of one cent. The first
-// and last five minutes of the session are left out.
-inline constexpr QueueProbes::Plan kOneMinutePlan{
-    (9 * 60 + 35) * kMinute, (15 * 60 + 55) * kMinute, kMinute, 10 * kSecond, 100};
+// One minute in line, judged 10 s after a fill, spread of one cent.
+inline constexpr QueueProbes::Plan kOneMinutePlan{kStart, kStop, kMinute, 10 * kSecond, 100};
 
 // Calls on_result(index of the plan, stock locate, result). Returns false, with
 // a message on stderr, if the input is damaged; the results are then useless.

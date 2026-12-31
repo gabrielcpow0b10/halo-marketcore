@@ -8,15 +8,12 @@
 #include "itch/message_reader.hpp"
 #include "itch/order_book.hpp"
 #include "itch/reaction_counter.hpp"
+#include "itch/times.hpp"
 
 namespace {
 
 using itch::ReactionCounter;
 
-constexpr std::uint64_t kSecond = 1'000'000'000;
-constexpr std::uint64_t kMinute = 60 * kSecond;
-constexpr std::uint64_t kStart = (9 * 60 + 35) * kMinute;
-constexpr std::uint64_t kStop = (15 * 60 + 55) * kMinute;
 // Younger orders are left out: one that arrives after an event and leaves at
 // once would look like a reaction to it.
 constexpr std::uint64_t kMinAge = ReactionCounter::kLimits.back();
@@ -59,10 +56,8 @@ void print(const char* name, const ReactionCounter& counter, std::size_t first, 
 constexpr std::size_t kNone = 1 << 16;
 void print_per_event(const char* name, const ReactionCounter& counter, std::size_t left_out) {
     const auto& stocks = counter.stocks();
-    const auto extra = [](const ReactionCounter::Stock& s) {
-        double n = 0;
-        for (const std::size_t i : {1u, 2u}) { n += static_cast<double>(s.after[i]) - static_cast<double>(s.before[i]); }
-        return n;
+    const auto extra = [](const ReactionCounter::Stock& s) {  // from 10 us to 1 ms
+        return static_cast<double>(s.after[1] + s.after[2]) - static_cast<double>(s.before[1] + s.before[2]);
     };
     double events = 0, sum = 0, var = 0;
     for (std::size_t i = 0; i < stocks.size(); ++i) {
@@ -92,7 +87,8 @@ void print(const char* title, const ReactionCounter& counter, const Symbols& sym
     print("10 us to 1 ms", counter, 1, 2);
     print_per_event("extra for every 100 of them", counter, kNone);
     const auto& stocks = counter.stocks();
-    const auto most = std::max_element(stocks.begin(), stocks.end(), [](const auto& a, const auto& b) { return a.events < b.events; });
+    const auto most = std::max_element(stocks.begin(), stocks.end(),
+                                       [](const auto& a, const auto& b) { return a.events < b.events; });
     const auto at = static_cast<std::size_t>(most - stocks.begin());
     print_per_event(("the same without " + symbols[at]).c_str(), counter, at);
     if (events != 0) {
@@ -110,7 +106,7 @@ int main(int argc, char** argv) {
     std::setvbuf(f, nullptr, _IOFBF, 1 << 20);
 
     itch::Market market(8'000'000);
-    ReactionCounter trades(kStart, kStop), prices(kStart, kStop);
+    ReactionCounter trades(itch::kStart, itch::kStop), prices(itch::kStart, itch::kStop);
     Symbols symbols(1 << 16);
     std::uint64_t malformed = 0;
     itch::MessageReader reader(f);

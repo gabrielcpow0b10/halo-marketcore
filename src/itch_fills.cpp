@@ -62,8 +62,10 @@ int main(int argc, char** argv) {
                 "regretted:     filled, and 10 s later the middle price was worse than the price paid\n"
                 "if not filled: how far the price ran away in that minute, cents per share\n"
                 "generous rule: also filled whenever the line in front runs out by executions\n");
-    print("shares ahead", std::array{"up to 100", "101 to 500", "501 to 2000", "2001 to 10000", "over 10000"}, by_ahead);
-    print("my side of the top", std::array{"under 20%", "20% to 40%", "40% to 60%", "60% to 80%", "over 80%"}, by_balance);
+    print("shares ahead",
+          std::array{"up to 100", "101 to 500", "501 to 2000", "2001 to 10000", "over 10000"}, by_ahead);
+    print("my side of the top",
+          std::array{"under 20%", "20% to 40%", "40% to 60%", "60% to 80%", "over 80%"}, by_balance);
     std::printf("\n");
     all.print("all");
     all_generous.print("generous rule");

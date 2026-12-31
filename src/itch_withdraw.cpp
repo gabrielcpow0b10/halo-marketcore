@@ -9,7 +9,14 @@ namespace {
 
 constexpr std::uint64_t kMs = 1'000'000;
 
-struct Rule { const char* name; std::uint64_t timer; std::uint32_t leavers; std::uint64_t delay; std::uint32_t eaten = 0; std::uint64_t window = 0; };
+struct Rule {  // the fields after the name are those of QueueProbes::Plan
+    const char* name;
+    std::uint64_t timer;
+    std::uint32_t leavers;
+    std::uint64_t delay;
+    std::uint32_t eaten = 0;
+    std::uint64_t window = 0;
+};
 constexpr std::array kRules{
     Rule{"stays the whole minute", 0, 0, 0},
     Rule{"timer, 0.1 s", 100 * kMs, 0, 0},

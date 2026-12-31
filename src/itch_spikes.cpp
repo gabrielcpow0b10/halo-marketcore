@@ -1,6 +1,6 @@
 // itch_spikes.cpp: finds lifetimes that are far more common than their
 // neighbours. It searches every 0.1 ms bin from 5 ms to 30 s and is not told
-// where to look. A second pass counts how many stocks are behind each spike.
+// where to look. A second pass shows which stocks have orders in each spike.
 #include <algorithm>
 #include <cmath>
 #include <cstdint>

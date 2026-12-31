@@ -19,8 +19,8 @@ struct EndedOrder {
 class LifetimeTracker {
 public:
     struct Errors {
-        std::uint64_t unknown_ref = 0;    // event for an order never seen
-        std::uint64_t duplicate_ref = 0;  // two births with the same reference
+        std::uint64_t unknown_ref = 0;      // event for an order never seen
+        std::uint64_t duplicate_ref = 0;    // two births with the same reference
         std::uint64_t too_many_shares = 0;  // removed more shares than were left
         std::uint64_t out_of_order = 0;     // event earlier than the order's birth
 

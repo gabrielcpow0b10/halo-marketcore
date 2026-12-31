@@ -133,11 +133,23 @@ private:
         return p.buy ? waiting(b.bids) : waiting(b.asks);
     }
     void place(Stock& s, const Book& b, std::uint64_t arrivals) const {
-        const std::uint64_t leaves = plan_.timer == 0 ? kNever : s.next + plan_.timer;
         const auto& [bid, buyers] = *b.bids.begin();
         const auto& [ask, sellers] = *b.asks.begin();
-        s.probes[1] = {State::Waiting, true, bid, arrivals, s.next, 0, buyers.shares, sellers.shares, middle(b), 0, leaves, {}, 0, 0};
-        s.probes[0] = {State::Waiting, false, ask, arrivals, s.next, 0, sellers.shares, buyers.shares, middle(b), 0, leaves, {}, 0, 0};
+        const auto join = [&](bool buy, std::uint32_t price, std::uint64_t ahead, std::uint64_t opposite) {
+            Probe p;
+            p.state = State::Waiting;
+            p.buy = buy;
+            p.price = price;
+            p.arrival = arrivals;
+            p.placed = s.next;
+            p.ahead = ahead;
+            p.opposite = opposite;
+            p.middle = middle(b);
+            if (plan_.timer != 0) { p.leaves = s.next + plan_.timer; }
+            return p;
+        };
+        s.probes[1] = join(true, bid, buyers.shares, sellers.shares);
+        s.probes[0] = join(false, ask, sellers.shares, buyers.shares);
     }
     void count_eaten(Probe& p, std::uint64_t now, std::uint32_t shares) const {
         if (plan_.eaten == 0 || p.state != State::Waiting || p.leaves != kNever) { return; }

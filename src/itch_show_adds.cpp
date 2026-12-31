@@ -3,6 +3,7 @@
 #include <cstdio>
 #include <string_view>
 #include "itch/message_reader.hpp"
+#include "itch/times.hpp"
 
 int main(int argc, char** argv) {
     if (argc != 3) {
@@ -12,8 +13,6 @@ int main(int argc, char** argv) {
     std::FILE* f = std::fopen(argv[1], "rb");
     if (f == nullptr) { std::perror("fopen"); return 1; }
     const std::string_view symbol = argv[2];
-    constexpr std::uint64_t kSecond = 1'000'000'000;
-    constexpr std::uint64_t kOpen = 34'200 * kSecond;  // 09:30:00
 
     int shown = 0;
     itch::MessageReader reader(f);
@@ -21,11 +20,11 @@ int main(int argc, char** argv) {
         const auto next = reader.next();
         if (!next) { break; }
         const auto a = itch::parse_add_order(*next);
-        if (!a || a->stock != symbol || a->timestamp < kOpen) { continue; }
-        const unsigned long long s = a->timestamp / kSecond;
+        if (!a || a->stock != symbol || a->timestamp < itch::kOpen) { continue; }
+        const unsigned long long s = a->timestamp / itch::kSecond;
         std::printf("%02llu:%02llu:%02llu.%09llu  %c %6u %s @ %u.%04u  ref %llu\n",
                     s / 3600, s / 60 % 60, s % 60,
-                    static_cast<unsigned long long>(a->timestamp % kSecond),
+                    static_cast<unsigned long long>(a->timestamp % itch::kSecond),
                     a->side, a->shares, argv[2], a->price / 10000, a->price % 10000,
                     static_cast<unsigned long long>(a->order_ref));
         ++shown;

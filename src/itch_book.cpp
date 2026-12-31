@@ -5,13 +5,11 @@
 #include <string>
 #include "itch/message_reader.hpp"
 #include "itch/order_book.hpp"
+#include "itch/times.hpp"
 
 namespace {
 
-constexpr std::uint64_t kSecond = 1'000'000'000;
-constexpr std::uint64_t kMinute = 60 * kSecond;
-constexpr std::uint64_t kOpen = (9 * 60 + 30) * kMinute;
-constexpr std::uint64_t kClose = 16 * 60 * kMinute;
+using itch::kClose, itch::kMinute, itch::kOpen, itch::kSecond;
 constexpr std::uint64_t kStep = 30 * kMinute;   // between rows of the table
 constexpr std::uint64_t kNoon = 12 * 60 * kMinute;
 constexpr int kDepth = 5;
