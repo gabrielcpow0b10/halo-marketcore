@@ -109,6 +109,20 @@ def small_book():
         delete(after, 1), delete(after, 2), delete(after, 4)]))
 
 
+def paused_stock():
+    """A stock is paused, buyers and sellers cross, and an auction opens it again
+    while a new order arrives. Later one order locks the book, for two messages."""
+    t, after = make_sample.OPEN + 10**9, make_sample.CLOSE + 10**9
+    def action(state):
+        return make_sample.header(b"H", t) + b"SAMPLE  " + state + b" LUDP"
+    return b"".join(map(frame, [
+        add(t, 1, b"B", 100, 10_000), add(t, 2, b"S", 100, 10_100), execute(t, 1, 10), action(b"P"),
+        add(t, 3, b"B", 100, 10_300), add(t, 4, b"B", 100, 10_200), add(t, 5, b"S", 200, 9_900), action(b"T"),
+        execute(t, 4, 100), add(t, 6, b"B", 100, 9_800), execute(t, 3, 100), execute(t, 5, 200),
+        execute(t, 1, 10), add(t, 7, b"S", 100, 10_000), delete(t, 2), delete(t, 7),
+        delete(after, 1), delete(after, 6)]))
+
+
 def main():
     directory = pathlib.Path(sys.argv[1])
     small = list(make_sample.messages(200, 1))
@@ -173,6 +187,12 @@ def main():
         check("average spread: $0.0400" in p.stdout, "small book: wrong average spread")
         p = subprocess.run([directory / "itch_book", path, "NOSUCH"], capture_output=True, text=True)
         check(p.returncode == 1, "itch_book accepted an unknown symbol")
+
+        path.write_bytes(paused_stock())
+        p = run(directory, "itch_book", path)
+        rows = [tuple(map(int, row)) for row in re.findall(r" (\d+) of +(\d+) ", p.stdout)]
+        check(rows == [(2, 2), (2, 2), (2, 7), (2, 3), (2, 3), (6, 7)],
+              f"paused stock: itch_book printed {p.stdout}{p.stderr}")
 
         damaged = {
             "half a length field": good + b"\0",

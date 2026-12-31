@@ -6,6 +6,7 @@
 #include "itch/message_reader.hpp"
 #include "itch/order_book.hpp"
 #include "itch/times.hpp"
+#include "itch/trading_status.hpp"
 
 namespace {
 
@@ -21,12 +22,12 @@ struct Checks {
     std::uint64_t executions = 0, best_price = 0, first_in_line = 0;
     std::uint64_t events = 0, crossed = 0;  // events that left a stock with bid >= ask
 
-    void print() const {
+    void print(const char* title) const {
         const auto row = [](const char* what, std::uint64_t part, std::uint64_t all) {
             const double pct = all == 0 ? 0.0 : 100.0 * static_cast<double>(part) / static_cast<double>(all);
             std::printf("  %-28s %12llu of %12llu  %9.4f%%\n", what, ull(part), ull(all), pct);
         };
-        std::printf("\nchecks, 9:30 to 16:00, all stocks\n");
+        std::printf("\n%s\n", title);
         row("executed at the best price", best_price, executions);
         row("and first in line", first_in_line, executions);
         row("book locked or crossed", crossed, events);
@@ -124,7 +125,8 @@ int main(int argc, char** argv) {
 
     itch::Market market(8'000'000);
     Watcher watcher(argc == 3 ? argv[2] : "");
-    Checks checks;
+    itch::TradingStatus status;
+    Checks open, stopped;  // the rules of the exchange hold for a stock that is open
     std::uint64_t malformed = 0;
     itch::MessageReader reader(f);
     while (const auto next = reader.next()) {
@@ -133,6 +135,7 @@ int main(int argc, char** argv) {
         const auto locate = static_cast<std::uint16_t>(itch::read_be<2>(m.data() + 1));
         const std::uint64_t now = itch::read_be<6>(m.data() + 5);
         const bool session = now >= kOpen && now < kClose;
+        Checks& checks = status.open(locate) ? open : stopped;
         watcher.advance(now, market);
         watcher.before_change(now, locate, market);
         bool decoded = false;
@@ -161,14 +164,16 @@ int main(int argc, char** argv) {
             case 'U':
                 if (const auto u = itch::parse_order_replace(m)) { decoded = true; market.replace(*u); }
                 break;
+            case 'H':
+                if (m.size() == 25) { status.on_action(locate, static_cast<char>(m[19])); } else { ++malformed; }
+                continue;
             default: continue;  // not about an order
         }
         if (!decoded) { ++malformed; }
-        if (session) {
-            const itch::Book& b = market.book(locate);
-            ++checks.events;
-            checks.crossed += b.two_sided() && b.spread() <= 0;
-        }
+        const itch::Book& b = market.book(locate);
+        const bool crossed = b.two_sided() && b.spread() <= 0;
+        if (session) { ++checks.events; checks.crossed += crossed; }
+        status.on_book(locate, crossed);
     }
     watcher.advance(kClose, market);  // in case the file ends early
     std::fclose(f);
@@ -183,7 +188,8 @@ int main(int argc, char** argv) {
         std::fprintf(stderr, "error: bad or incomplete input, no results written\n");
         return 1;
     }
-    checks.print();
+    open.print("checks, 9:30 to 16:00, stocks open for trading");
+    stopped.print("the same for stocks that are stopped, or opening again with a crossed book");
     if (argc == 3) {
         if (!watcher.known()) { std::fprintf(stderr, "error: no orders for %s\n", argv[2]); return 1; }
         watcher.print();
